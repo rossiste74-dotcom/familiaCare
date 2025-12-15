@@ -343,9 +343,9 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                             Navigator.pop(context);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
+                            backgroundColor: Color(0xFF6B3410),
                           ),
-                          child: Text('Esci'),
+                          child: Text('Esci',style: TextStyle(color: Colors.grey[200])),
                         ),
                       ],
                     ),

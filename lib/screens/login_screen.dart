@@ -98,15 +98,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 400,
                           child: SvgPicture.asset(
                             'assets/images/logo.svg',
-                            fit: BoxFit.contain,
-                            placeholderBuilder: (context) => Icon(
-                              Icons.family_restroom,
-                              size: 80,
-                              color: Color(0xFF6B3410),
-                            ),
+                            fit: BoxFit.contain, 
                           ),
                         ),
-                        SizedBox(height: 8),
+                        SizedBox(height: 4),
                         Text(
                           _isLogin ? 'Accedi al tuo account' : 'Crea un nuovo account',
                           style: TextStyle(
