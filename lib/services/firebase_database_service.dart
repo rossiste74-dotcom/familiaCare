@@ -3,8 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
+import 'database_service.dart';
 
-class FirebaseDatabase Service {
+class FirebaseDatabaseService extends DatabaseService {
+  FirebaseDatabaseService() : super.base();
+  
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
   // Ottiene il riferimento alla collezione dell'utente corrente
@@ -20,7 +23,7 @@ class FirebaseDatabase Service {
     _firestore.collection('users').doc(_userId).collection('malattie');
 
   // Persone
-  Future<String> insertPersona(Persona persona) async {
+  Future<int> insertPersona(Persona persona) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final docRef = await _personeRef.add({
@@ -29,7 +32,7 @@ class FirebaseDatabase Service {
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id;
+    return docRef.id.hashCode;
   }
 
   Future<List<Persona>> getPersone() async {
@@ -46,7 +49,7 @@ class FirebaseDatabase Service {
     }).toList();
   }
 
-  Future<void> deletePersona(int id) async {
+  Future<int> deletePersona(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final snapshot = await _personeRef.get();
@@ -56,10 +59,11 @@ class FirebaseDatabase Service {
         break;
       }
     }
+    return 1;
   }
 
   // Medicinali
-  Future<String> insertMedicinale(Medicinale medicinale) async {
+  Future<int> insertMedicinale(Medicinale medicinale) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final docRef = await _medicinaliRef.add({
@@ -69,7 +73,7 @@ class FirebaseDatabase Service {
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id;
+    return docRef.id.hashCode;
   }
 
   Future<List<Medicinale>> getMedicinali() async {
@@ -87,7 +91,7 @@ class FirebaseDatabase Service {
     }).toList();
   }
 
-  Future<void> deleteMedicinale(int id) async {
+  Future<int> deleteMedicinale(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final snapshot = await _medicinaliRef.get();
@@ -97,10 +101,28 @@ class FirebaseDatabase Service {
         break;
       }
     }
+    return 1;
+  }
+
+  Future<int> updateMedicinale(Medicinale medicinale) async {
+    if (_userId == null) throw Exception('Utente non autenticato');
+    
+    final snapshot = await _medicinaliRef.get();
+    for (var doc in snapshot.docs) {
+      if (doc.id.hashCode == medicinale.id || int.tryParse(doc.id) == medicinale.id) {
+        await doc.reference.update({
+          'nome': medicinale.nome,
+          'descrizione': medicinale.descrizione,
+          'frequenza': medicinale.frequenza,
+        });
+        break;
+      }
+    }
+    return 1;
   }
 
   // Malattie
-  Future<String> insertMalattia(Malattia malattia) async {
+  Future<int> insertMalattia(Malattia malattia) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final docRef = await _malattieRef.add({
@@ -108,12 +130,14 @@ class FirebaseDatabase Service {
       'dataInizio': malattia.dataInizio,
       'dataFine': malattia.dataFine,
       'personaId': malattia.personaId,
+      'descrizioni': malattia.descrizioni.map((d) => d.toMap()).toList(),
+      'terapie': malattia.terapie.map((t) => t.toMap()).toList(),
       'misurazioni': malattia.misurazioni.map((m) => m.toMap()).toList(),
       'somministrazioni': malattia.somministrazioni.map((s) => s.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id;
+    return docRef.id.hashCode;
   }
 
   Future<List<Malattia>> getMalattie() async {
@@ -128,6 +152,12 @@ class FirebaseDatabase Service {
         dataInizio: data['dataInizio'] ?? '',
         dataFine: data['dataFine'],
         personaId: data['personaId'] ?? 0,
+        descrizioni: (data['descrizioni'] as List?)
+            ?.map((d) => NotaDescrizione.fromMap(d as Map<String, dynamic>))
+            .toList() ?? [],
+        terapie: (data['terapie'] as List?)
+            ?.map((t) => NotaTerapia.fromMap(t as Map<String, dynamic>))
+            .toList() ?? [],
         misurazioni: (data['misurazioni'] as List?)
             ?.map((m) => MisurazioneFebbre.fromMap(m as Map<String, dynamic>))
             .toList() ?? [],
@@ -138,7 +168,7 @@ class FirebaseDatabase Service {
     }).toList();
   }
 
-  Future<void> deleteMalattia(int id) async {
+  Future<int> deleteMalattia(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final snapshot = await _malattieRef.get();
@@ -148,10 +178,33 @@ class FirebaseDatabase Service {
         break;
       }
     }
+    return 1;
+  }
+
+  Future<int> updateMalattia(Malattia malattia) async {
+    if (_userId == null) throw Exception('Utente non autenticato');
+    
+    final snapshot = await _malattieRef.get();
+    for (var doc in snapshot.docs) {
+      if (doc.id.hashCode == malattia.id || int.tryParse(doc.id) == malattia.id) {
+        await doc.reference.update({
+          'nome': malattia.nome,
+          'dataInizio': malattia.dataInizio,
+          'dataFine': malattia.dataFine,
+          'personaId': malattia.personaId,
+          'descrizioni': malattia.descrizioni.map((d) => d.toMap()).toList(),
+          'terapie': malattia.terapie.map((t) => t.toMap()).toList(),
+          'misurazioni': malattia.misurazioni.map((m) => m.toMap()).toList(),
+          'somministrazioni': malattia.somministrazioni.map((s) => s.toMap()).toList(),
+        });
+        break;
+      }
+    }
+    return 1;
   }
 
   // Misurazioni Febbre
-  Future<String> insertMisurazioneFebbre(MisurazioneFebbre misurazione) async {
+  Future<int> insertMisurazioneFebbre(MisurazioneFebbre misurazione) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final snapshot = await _malattieRef.get();
@@ -171,7 +224,7 @@ class FirebaseDatabase Service {
         });
         
         await doc.reference.update({'misurazioni': misurazioni});
-        return newId.toString();
+        return newId;
       }
     }
     throw Exception('Malattia non trovata');
@@ -192,7 +245,7 @@ class FirebaseDatabase Service {
   }
 
   // Somministrazioni Medicina
-  Future<String> insertSomministrazione(SomministrazioneMedicina somministrazione) async {
+  Future<int> insertSomministrazione(SomministrazioneMedicina somministrazione) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
     final snapshot = await _malattieRef.get();
@@ -212,7 +265,7 @@ class FirebaseDatabase Service {
         });
         
         await doc.reference.update({'somministrazioni': somministrazioni});
-        return newId.toString();
+        return newId;
       }
     }
     throw Exception('Malattia non trovata');

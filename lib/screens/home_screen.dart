@@ -1,0 +1,435 @@
+import 'package:flutter/material.dart';
+import '../models/persona.dart';
+import '../models/malattia.dart';
+import '../models/medicinale.dart';
+import '../services/database_service.dart';
+import 'package:intl/intl.dart';
+import 'malattia_detail_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final DatabaseService _dbService = DatabaseService();
+  List<Persona> _persone = [];
+  List<Malattia> _malattie = [];
+  List<Medicinale> _medicinali = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _isLoading = true;
+    });
+    
+    List<Persona> persone = await _dbService.getPersone();
+    List<Malattia> malattie = await _dbService.getMalattie();
+    List<Medicinale> medicinali = await _dbService.getMedicinali();
+    
+    setState(() {
+      _persone = persone;
+      _malattie = malattie;
+      _medicinali = medicinali;
+      _isLoading = false;
+    });
+  }
+
+  List<Malattia> _getMalattieInCorso() {
+    return _malattie.where((m) => m.dataFine == null || m.dataFine!.isEmpty).toList();
+  }
+
+  List<Map<String, dynamic>> _getProssimeSomministrazioni() {
+    List<Map<String, dynamic>> prossime = [];
+    
+    for (var malattia in _getMalattieInCorso()) {
+      for (var somm in malattia.somministrazioni) {
+        try {
+          DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
+          DateTime dataSomm = format.parse(somm.ora);
+          
+          // Trova il medicinale
+          Medicinale? med = _medicinali.firstWhere(
+            (m) => m.id == somm.medicinaleId,
+            orElse: () => Medicinale(nome: 'Sconosciuto', descrizione: '', frequenza: ''),
+          );
+          
+          // Calcola prossima somministrazione
+          RegExp regex = RegExp(r'\d+');
+          Match? match = regex.firstMatch(med.frequenza);
+          if (match != null) {
+            int oreFrequenza = int.parse(match.group(0)!);
+            DateTime prossima = dataSomm.add(Duration(hours: oreFrequenza));
+            
+            // Se è nelle prossime 6 ore
+            if (prossima.isAfter(DateTime.now()) && 
+                prossima.isBefore(DateTime.now().add(Duration(hours: 6)))) {
+              prossime.add({
+                'malattia': malattia,
+                'medicinale': med,
+                'ora': prossima,
+                'personaId': malattia.personaId,
+              });
+            }
+          }
+        } catch (e) {
+          // Ignora errori di parsing
+        }
+      }
+    }
+    
+    // Ordina per ora
+    prossime.sort((a, b) => (a['ora'] as DateTime).compareTo(b['ora'] as DateTime));
+    return prossime.take(3).toList();
+  }
+
+  List<Malattia> _getMalattieConFebbreAlta() {
+    return _getMalattieInCorso().where((malattia) {
+      if (malattia.misurazioni.isEmpty) return false;
+      var ultimaMisurazione = malattia.misurazioni.last;
+      return ultimaMisurazione.valore >= 38.0;
+    }).toList();
+  }
+
+  String _getPersonaNome(int id) {
+    try {
+      return _persone.firstWhere((p) => p.id == id).nome;
+    } catch (e) {
+      return 'Sconosciuto';
+    }
+  }
+
+  Color _getStatoPersonaColor(int personaId) {
+    var malattiePersona = _getMalattieInCorso().where((m) => m.personaId == personaId).toList();
+    
+    if (malattiePersona.isEmpty) return Colors.green;
+    
+    // Controlla se ha febbre alta
+    for (var malattia in malattiePersona) {
+      if (malattia.misurazioni.isNotEmpty) {
+        var ultimaMisurazione = malattia.misurazioni.last;
+        if (ultimaMisurazione.valore >= 38.5) return Colors.red;
+        if (ultimaMisurazione.valore >= 37.5) return Colors.orange;
+      }
+    }
+    
+    return Colors.yellow;
+  }
+
+  IconData _getStatoPersonaIcon(int personaId) {
+    var malattiePersona = _getMalattieInCorso().where((m) => m.personaId == personaId).toList();
+    
+    if (malattiePersona.isEmpty) return Icons.check_circle;
+    
+    for (var malattia in malattiePersona) {
+      if (malattia.misurazioni.isNotEmpty) {
+        var ultimaMisurazione = malattia.misurazioni.last;
+        if (ultimaMisurazione.valore >= 38.0) return Icons.local_fire_department;
+      }
+    }
+    
+    return Icons.sick;
+  }
+
+  String _getUltimaMisurazione(int personaId) {
+    var malattiePersona = _getMalattieInCorso().where((m) => m.personaId == personaId).toList();
+    
+    for (var malattia in malattiePersona) {
+      if (malattia.misurazioni.isNotEmpty) {
+        var ultimaMisurazione = malattia.misurazioni.last;
+        return '${ultimaMisurazione.valore}°C';
+      }
+    }
+    
+    return 'Nessuna misurazione';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Center(child: CircularProgressIndicator());
+    }
+
+    List<Malattia> malattieInCorso = _getMalattieInCorso();
+    List<Malattia> febbreAlta = _getMalattieConFebbreAlta();
+    List<Map<String, dynamic>> prossimeSomm = _getProssimeSomministrazioni();
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: SingleChildScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Alert e Priorità
+              if (febbreAlta.isNotEmpty || prossimeSomm.isNotEmpty) ...[
+                Text(
+                  'Alert e Priorità',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 12),
+                
+                // Febbre alta
+                if (febbreAlta.isNotEmpty)
+                  Card(
+                    color: Colors.red[50],
+                    child: ListTile(
+                      leading: Icon(Icons.local_fire_department, color: Colors.red, size: 32),
+                      title: Text(
+                        'Febbre alta rilevata',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red[900]),
+                      ),
+                      subtitle: Text(
+                        '${febbreAlta.length} ${febbreAlta.length == 1 ? 'persona' : 'persone'} con febbre ≥ 38°C',
+                      ),
+                    ),
+                  ),
+                
+                // Prossime somministrazioni
+                if (prossimeSomm.isNotEmpty)
+                  Card(
+                    color: Colors.orange[50],
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(Icons.access_time, color: Colors.orange, size: 32),
+                          title: Text(
+                            'Prossime somministrazioni',
+                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange[900]),
+                          ),
+                        ),
+                        ...prossimeSomm.map((somm) {
+                          DateTime ora = somm['ora'] as DateTime;
+                          Duration diff = ora.difference(DateTime.now());
+                          String timeStr = diff.inHours > 0 
+                            ? 'tra ${diff.inHours}h ${diff.inMinutes % 60}m'
+                            : 'tra ${diff.inMinutes}m';
+                          
+                          return Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(Icons.medication, size: 16, color: Colors.orange[700]),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${_getPersonaNome(somm['personaId'])} - ${(somm['medicinale'] as Medicinale).nome}',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                                Text(
+                                  timeStr,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.orange[700],
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                        SizedBox(height: 8),
+                      ],
+                    ),
+                  ),
+                
+                SizedBox(height: 20),
+              ],
+
+              // Panoramica Famiglia
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Panoramica Famiglia',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  Chip(
+                    label: Text(
+                      '${malattieInCorso.length} in corso',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    backgroundColor: malattieInCorso.isEmpty ? Colors.green[100] : Colors.orange[100],
+                  ),
+                ],
+              ),
+              SizedBox(height: 12),
+
+              // Card Persone
+              _persone.isEmpty
+                  ? Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                              SizedBox(height: 8),
+                              Text(
+                                'Nessuna persona inserita',
+                                style: TextStyle(color: Colors.grey[600]),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : GridView.builder(
+                      shrinkWrap: true,
+                      physics: NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 1.2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: _persone.length,
+                      itemBuilder: (context, index) {
+                        final persona = _persone[index];
+                        Color statusColor = _getStatoPersonaColor(persona.id!);
+                        IconData statusIcon = _getStatoPersonaIcon(persona.id!);
+                        String temperatura = _getUltimaMisurazione(persona.id!);
+                        
+                        return Card(
+                          elevation: 2,
+                          child: InkWell(
+                            onTap: () {
+                              // Trova malattie in corso per questa persona
+                              var malattiePersona = malattieInCorso
+                                  .where((m) => m.personaId == persona.id!)
+                                  .toList();
+                              if (malattiePersona.isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => MalattiaDetailScreen(
+                                      malattia: malattiePersona.first,
+                                    ),
+                                  ),
+                                ).then((_) => _loadData());
+                              }
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Stack(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 30,
+                                        backgroundColor:   Color(0xFF6B3410),
+                                        child: Text(
+                                          persona.nome[0].toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.bold,
+                                            color:  Color(0xFFFF8C42),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Container(
+                                          padding: EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: statusColor,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: Colors.white, width: 2),
+                                          ),
+                                          child: Icon(
+                                            statusIcon,
+                                            size: 16,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    persona.nome,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    temperatura,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+              SizedBox(height: 20),
+
+              // Malattie in corso
+              if (malattieInCorso.isNotEmpty) ...[
+                Text(
+                  'Malattie in corso',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 12),
+                ...malattieInCorso.take(5).map((malattia) {
+                  String nomePersona = _getPersonaNome(malattia.personaId);
+                  String temperatura = malattia.misurazioni.isNotEmpty
+                      ? '${malattia.misurazioni.last.valore}°C'
+                      : 'N/A';
+                  
+                  return Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        child: Text(nomePersona[0].toUpperCase()),
+                        backgroundColor:  Color(0xFFFF8C42),
+                      ),
+                      title: Text(malattia.nome),
+                      subtitle: Text('$nomePersona • Dal ${malattia.dataInizio}'),
+                      trailing: malattia.misurazioni.isNotEmpty
+                          ? Chip(
+                              label: Text(temperatura, style: TextStyle(fontSize: 12)),
+                              backgroundColor: malattia.misurazioni.last.valore >= 38
+                                  ? Colors.red[100]
+                                  : Colors.green[100],
+                            )
+                          : null,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MalattiaDetailScreen(malattia: malattia),
+                          ),
+                        ).then((_) => _loadData());
+                      },
+                    ),
+                  );
+                }).toList(),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -104,7 +104,7 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                         children: [
                           CircleAvatar(
                             radius: 40,
-                            backgroundColor: Colors.blue,
+                            backgroundColor:  Color(0xFFFF8C42),
                             child: Text(
                               widget.persona.nome[0].toUpperCase(),
                               style: TextStyle(fontSize: 32, color: Colors.white),
@@ -152,12 +152,12 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
+                      color:  Color(0xFFFF8C42).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '${_malattie.length} malattie',
-                      style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
+                      style: TextStyle(color:  Color(0xFFFF8C42), fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -207,11 +207,11 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                               SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Icon(Icons.thermostat, size: 14, color: Colors.blue),
+                                  Icon(Icons.thermostat, size: 14, color:  Color(0xFFFF8C42)),
                                   SizedBox(width: 4),
                                   Text('${malattia.misurazioni.length}', style: TextStyle(fontSize: 11)),
                                   SizedBox(width: 12),
-                                  Icon(Icons.medication, size: 14, color: Colors.pink),
+                                  Icon(Icons.medication, size: 14, color:  Color(0xFF6B3410)),
                                   SizedBox(width: 4),
                                   Text('${malattia.somministrazioni.length}', style: TextStyle(fontSize: 11)),
                                   SizedBox(width: 12),

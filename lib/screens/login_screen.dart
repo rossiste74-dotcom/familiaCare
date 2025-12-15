@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class LoginScreen extends StatefulWidget {
   @override
@@ -73,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1976D2), Color(0xFF42A5F5)],
+            colors: [Color(0xFF6B3410), Color(0xFFFF8C42)],
           ),
         ),
         child: Center(
@@ -92,18 +93,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.family_restroom,
-                          size: 80,
-                          color: Color(0xFF1976D2),
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'FamiliaApp',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1976D2),
+                        Container(
+                          width: 400,
+                          height: 400,
+                          child: SvgPicture.asset(
+                            'assets/images/logo.svg',
+                            fit: BoxFit.contain,
+                            placeholderBuilder: (context) => Icon(
+                              Icons.family_restroom,
+                              size: 80,
+                              color: Color(0xFF6B3410),
+                            ),
                           ),
                         ),
                         SizedBox(height: 8),
@@ -185,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _submit,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Color(0xFF1976D2),
+                              backgroundColor: Color(0xFF6B3410),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),

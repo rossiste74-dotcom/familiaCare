@@ -24,15 +24,15 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
     });
   }
 
-  Future<void> _showAddMedicinaleDialog() async {
-    final TextEditingController nomeController = TextEditingController();
-    final TextEditingController descrizioneController = TextEditingController();
-    final TextEditingController frequenzaController = TextEditingController();
+  Future<void> _showAddMedicinaleDialog([Medicinale? medicinale]) async {
+    final TextEditingController nomeController = TextEditingController(text: medicinale?.nome);
+    final TextEditingController descrizioneController = TextEditingController(text: medicinale?.descrizione);
+    final TextEditingController frequenzaController = TextEditingController(text: medicinale?.frequenza);
 
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Aggiungi medicinale'),
+        title: Text(medicinale == null ? 'Aggiungi medicinale' : 'Modifica medicinale'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -60,11 +60,20 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
               if (nomeController.text.isNotEmpty &&
                   descrizioneController.text.isNotEmpty &&
                   frequenzaController.text.isNotEmpty) {
-                await _dbService.insertMedicinale(Medicinale(
-                  nome: nomeController.text,
-                  descrizione: descrizioneController.text,
-                  frequenza: frequenzaController.text,
-                ));
+                if (medicinale == null) {
+                  await _dbService.insertMedicinale(Medicinale(
+                    nome: nomeController.text,
+                    descrizione: descrizioneController.text,
+                    frequenza: frequenzaController.text,
+                  ));
+                } else {
+                  await _dbService.updateMedicinale(Medicinale(
+                    id: medicinale.id,
+                    nome: nomeController.text,
+                    descrizione: descrizioneController.text,
+                    frequenza: frequenzaController.text,
+                  ));
+                }
                 Navigator.pop(context);
                 _loadMedicinali();
               }
@@ -96,6 +105,10 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
                         Text('Frequenza: ${medicinale.frequenza}'),
                       ],
                     ),
+                    trailing: IconButton(
+                      icon: Icon(Icons.edit, color:  Color(0xFFFF8C42)),
+                      onPressed: () => _showAddMedicinaleDialog(medicinale),
+                    ),
                   ),
                 );
               },
@@ -103,7 +116,7 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddMedicinaleDialog,
         child: Icon(Icons.add),
-        backgroundColor: Colors.pink,
+        backgroundColor: Color(0xFFFF8C42),
       ),
     );
   }

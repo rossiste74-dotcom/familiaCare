@@ -99,7 +99,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
                   margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: Colors.blue,
+                      backgroundColor:  Color(0xFFFF8C42),
                       child: Text(
                         persona.nome[0].toUpperCase(),
                         style: TextStyle(color: Colors.white),
@@ -124,7 +124,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddPersonaDialog,
         child: Icon(Icons.add),
-        backgroundColor: Colors.pink,
+        backgroundColor: Color(0xFFFF8C42),
       ),
     );
   }

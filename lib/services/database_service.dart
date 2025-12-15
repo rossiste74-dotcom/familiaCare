@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
@@ -17,12 +18,13 @@ class DatabaseService {
         return FirebaseDatabaseService();
       }
       // Altrimenti usa SharedPreferences
-      _instance = DatabaseService._internal();
+      _instance = DatabaseService.base();
     }
     return _instance!;
   }
   
-  DatabaseService._internal();
+  @protected
+  DatabaseService.base();
 
   static const String _keyPersone = 'persone';
   static const String _keyMedicinali = 'medicinali';
@@ -96,6 +98,18 @@ class DatabaseService {
     return 1;
   }
 
+  Future<int> updateMedicinale(Medicinale medicinale) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<Medicinale> medicinali = await getMedicinali();
+    int index = medicinali.indexWhere((m) => m.id == medicinale.id);
+    if (index != -1) {
+      medicinali[index] = medicinale;
+      List<String> jsonList = medicinali.map((m) => jsonEncode(m.toMap())).toList();
+      await prefs.setStringList(_keyMedicinali, jsonList);
+    }
+    return 1;
+  }
+
   // Malattie
   Future<int> insertMalattia(Malattia malattia) async {
     final prefs = await SharedPreferences.getInstance();
@@ -108,6 +122,8 @@ class DatabaseService {
       dataInizio: malattia.dataInizio,
       dataFine: malattia.dataFine,
       personaId: malattia.personaId,
+      descrizioni: malattia.descrizioni,
+      terapie: malattia.terapie,
       misurazioni: malattia.misurazioni,
       somministrazioni: malattia.somministrazioni,
     );
@@ -131,6 +147,18 @@ class DatabaseService {
     malattie.removeWhere((m) => m.id == id);
     List<String> jsonList = malattie.map((m) => jsonEncode(m.toMap())).toList();
     await prefs.setStringList(_keyMalattie, jsonList);
+    return 1;
+  }
+
+  Future<int> updateMalattia(Malattia malattia) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<Malattia> malattie = await getMalattie();
+    int index = malattie.indexWhere((m) => m.id == malattia.id);
+    if (index != -1) {
+      malattie[index] = malattia;
+      List<String> jsonList = malattie.map((m) => jsonEncode(m.toMap())).toList();
+      await prefs.setStringList(_keyMalattie, jsonList);
+    }
     return 1;
   }
 

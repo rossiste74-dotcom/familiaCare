@@ -50,13 +50,15 @@ class DefaultFirebaseOptions {
   }
 
   // SOSTITUISCI QUESTO CON I TUOI VALORI DA FIREBASE CONSOLE
-  // Oppure esegui 'flutterfire configure' per generarli automaticamente
+
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'YOUR_API_KEY_HERE',
-    appId: 'YOUR_APP_ID_HERE',
-    messagingSenderId: 'YOUR_SENDER_ID_HERE',
-    projectId: 'YOUR_PROJECT_ID_HERE',
-    authDomain: 'YOUR_PROJECT_ID_HERE.firebaseapp.com',
-    storageBucket: 'YOUR_PROJECT_ID_HERE.appspot.com',
+    apiKey: 'AIzaSyBF6mLhBhgE_ApCQNDA2IeAozknsklfCPk',
+    appId: '1:339152918828:web:1b5524feb713fefa87f489',
+    messagingSenderId: '339152918828',
+    projectId: 'familiaapp-281d9',
+    authDomain: 'familiaapp-281d9.firebaseapp.com',
+    storageBucket: 'familiaapp-281d9.firebasestorage.app',
   );
+
+  // Oppure esegui 'flutterfire configure' per generarli automaticamente
 }

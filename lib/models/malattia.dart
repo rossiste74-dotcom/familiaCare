@@ -1,9 +1,53 @@
+class NotaDescrizione {
+  final String testo;
+  final DateTime data;
+
+  NotaDescrizione({required this.testo, required this.data});
+
+  Map<String, dynamic> toMap() {
+    return {
+      'testo': testo,
+      'data': data.toIso8601String(),
+    };
+  }
+
+  factory NotaDescrizione.fromMap(Map<String, dynamic> map) {
+    return NotaDescrizione(
+      testo: map['testo'],
+      data: DateTime.parse(map['data']),
+    );
+  }
+}
+
+class NotaTerapia {
+  final String testo;
+  final DateTime data;
+
+  NotaTerapia({required this.testo, required this.data});
+
+  Map<String, dynamic> toMap() {
+    return {
+      'testo': testo,
+      'data': data.toIso8601String(),
+    };
+  }
+
+  factory NotaTerapia.fromMap(Map<String, dynamic> map) {
+    return NotaTerapia(
+      testo: map['testo'],
+      data: DateTime.parse(map['data']),
+    );
+  }
+}
+
 class Malattia {
   final int? id;
   final String nome;
   final String dataInizio;
   final String? dataFine;
   final int personaId;
+  final List<NotaDescrizione> descrizioni;
+  final List<NotaTerapia> terapie;
   final List<MisurazioneFebbre> misurazioni;
   final List<SomministrazioneMedicina> somministrazioni;
 
@@ -13,9 +57,13 @@ class Malattia {
     required this.dataInizio,
     this.dataFine,
     required this.personaId,
+    List<NotaDescrizione>? descrizioni,
+    List<NotaTerapia>? terapie,
     List<MisurazioneFebbre>? misurazioni,
     List<SomministrazioneMedicina>? somministrazioni,
-  }) : misurazioni = misurazioni ?? [],
+  }) : descrizioni = descrizioni ?? [],
+       terapie = terapie ?? [],
+       misurazioni = misurazioni ?? [],
        somministrazioni = somministrazioni ?? [];
 
   Map<String, dynamic> toMap() {
@@ -25,6 +73,8 @@ class Malattia {
       'dataInizio': dataInizio,
       'dataFine': dataFine,
       'personaId': personaId,
+      'descrizioni': descrizioni.map((d) => d.toMap()).toList(),
+      'terapie': terapie.map((t) => t.toMap()).toList(),
       'misurazioni': misurazioni.map((m) => m.toMap()).toList(),
       'somministrazioni': somministrazioni.map((s) => s.toMap()).toList(),
     };
@@ -37,6 +87,12 @@ class Malattia {
       dataInizio: map['dataInizio'],
       dataFine: map['dataFine'],
       personaId: map['personaId'],
+      descrizioni: map['descrizioni'] != null
+          ? (map['descrizioni'] as List).map((d) => NotaDescrizione.fromMap(d)).toList()
+          : [],
+      terapie: map['terapie'] != null
+          ? (map['terapie'] as List).map((t) => NotaTerapia.fromMap(t)).toList()
+          : [],
       misurazioni: map['misurazioni'] != null
           ? (map['misurazioni'] as List).map((m) => MisurazioneFebbre.fromMap(m)).toList()
           : [],

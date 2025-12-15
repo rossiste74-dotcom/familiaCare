@@ -38,6 +38,92 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     });
   }
 
+  List<NotaDescrizione> _getDescrizioniOrdinate() {
+    List<NotaDescrizione> lista = List.from(widget.malattia.descrizioni);
+    lista.sort((a, b) => b.data.compareTo(a.data)); // Più recenti prima
+    return lista;
+  }
+
+  List<NotaTerapia> _getTerapieOrdinate() {
+    List<NotaTerapia> lista = List.from(widget.malattia.terapie);
+    lista.sort((a, b) => b.data.compareTo(a.data)); // Più recenti prima
+    return lista;
+  }
+
+  Future<void> _showAddDescrizioneDialog() async {
+    final TextEditingController testoController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Aggiungi Sintomi'),
+        content: TextField(
+          controller: testoController,
+          decoration: InputDecoration(labelText: 'Descrizione sintomi'),
+          maxLines: 3,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (testoController.text.isNotEmpty) {
+                widget.malattia.descrizioni.add(NotaDescrizione(
+                  testo: testoController.text,
+                  data: DateTime.now(),
+                ));
+                await _dbService.updateMalattia(widget.malattia);
+                Navigator.pop(context);
+                setState(() {});
+              }
+            },
+            child: Text('Salva'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddTerapiaDialog() async {
+    final TextEditingController testoController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Aggiungi Terapia'),
+        content: TextField(
+          controller: testoController,
+          decoration: InputDecoration(labelText: 'Descrizione terapia'),
+          maxLines: 3,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (testoController.text.isNotEmpty) {
+                widget.malattia.terapie.add(NotaTerapia(
+                  testo: testoController.text,
+                  data: DateTime.now(),
+                ));
+                await _dbService.updateMalattia(widget.malattia);
+                Navigator.pop(context);
+                setState(() {});
+              }
+            },
+            child: Text('Salva'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showAddMisurazioneDialog() async {
     DateTime selectedDate = DateTime.now();
     TimeOfDay selectedTime = TimeOfDay.now();
@@ -323,12 +409,12 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
             LineChartBarData(
               spots: spots,
               isCurved: true,
-              color: Colors.blue,
+              color:  Color(0xFFFF8C42),
               barWidth: 3,
               dotData: FlDotData(show: true),
               belowBarData: BarAreaData(
                 show: true,
-                color: Colors.blue.withOpacity(0.1),
+                color:  Color(0xFFFF8C42).withOpacity(0.1),
               ),
             ),
           ],
@@ -371,12 +457,6 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                       SizedBox(height: 8),
                       Text('Data inizio: ${widget.malattia.dataInizio}'),
                       Text('Data fine: ${widget.malattia.dataFine ?? "In corso"}'),
-                      SizedBox(height: 16),
-                      if (_misurazioni.isNotEmpty) ...[
-                        Text('Andamento Febbre', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 8),
-                        _buildGraficoFebbre(),
-                      ],
                     ],
                   ),
                 ),
@@ -385,9 +465,79 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Text('Sintomi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  IconButton(
+                    icon: Icon(Icons.add_circle, color: Colors.orange),
+                    onPressed: () => _showAddDescrizioneDialog(),
+                  ),
+                ],
+              ),
+              widget.malattia.descrizioni.isEmpty
+                  ? Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('Nessun sintomo annotato'),
+                      ),
+                    )
+                  : Column(
+                      children: _getDescrizioniOrdinate().map((d) => Card(
+                        child: ListTile(
+                          leading: Icon(Icons.sick, color: Colors.orange),
+                          title: Text(d.testo),
+                          subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(d.data)),
+                        ),
+                      )).toList(),
+                    ),
+              SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Terapie', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  IconButton(
+                    icon: Icon(Icons.add_circle, color: Colors.purple),
+                    onPressed: () => _showAddTerapiaDialog(),
+                  ),
+                ],
+              ),
+              widget.malattia.terapie.isEmpty
+                  ? Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('Nessuna terapia annotata'),
+                      ),
+                    )
+                  : Column(
+                      children: _getTerapieOrdinate().map((t) => Card(
+                        child: ListTile(
+                          leading: Icon(Icons.medical_services, color: Colors.purple),
+                          title: Text(t.testo),
+                          subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(t.data)),
+                        ),
+                      )).toList(),
+                    ),
+              SizedBox(height: 20),
+              if (_misurazioni.isNotEmpty) ...[
+                Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Andamento Febbre', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        SizedBox(height: 8),
+                        _buildGraficoFebbre(),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: 20),
+              ],
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
                   Text('Misurazioni Febbre', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
-                    icon: Icon(Icons.add_circle, color: Colors.blue),
+                    icon: Icon(Icons.add_circle, color:  Color(0xFFFF8C42)),
                     onPressed: _showAddMisurazioneDialog,
                   ),
                 ],
@@ -414,7 +564,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                 children: [
                   Text('Somministrazioni', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
-                    icon: Icon(Icons.add_circle, color: Colors.pink),
+                    icon: Icon(Icons.add_circle, color:  Color(0xFF6B3410)),
                     onPressed: _showAddSomministrazioneDialog,
                   ),
                 ],
@@ -429,7 +579,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                   : Column(
                       children: _somministrazioni.map((s) => Card(
                         child: ListTile(
-                          leading: Icon(Icons.medication, color: Colors.pink),
+                          leading: Icon(Icons.medication, color:  Color(0xFF6B3410)),
                           title: Text(_getMedicinaleNome(s.medicinaleId)),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

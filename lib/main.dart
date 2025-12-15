@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'firebase_options.dart';
 import 'screens/persone_screen.dart';
 import 'screens/medicinali_screen.dart';
 import 'screens/malattia_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/impostazioni_screen.dart';
+import 'screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,15 +34,15 @@ class MyApp extends StatelessWidget {
       title: 'FamiliaApp',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.blue,
-        primaryColor: Color(0xFF1976D2),
+        primarySwatch: Colors.orange,
+        primaryColor: Color(0xFF6B3410),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Color(0xFF1976D2),
-          secondary: Color(0xFFFF4081),
+          seedColor: Color(0xFF6B3410),
+          secondary: Color(0xFFFF8C42),
         ),
-        scaffoldBackgroundColor: Color(0xFFF5F7FA),
+        scaffoldBackgroundColor: Color(0xFFFFF8F0),
         appBarTheme: AppBarTheme(
-          backgroundColor: Color(0xFF1976D2),
+          backgroundColor: Color(0xFF6B3410),
           foregroundColor: Colors.white,
           elevation: 0,
         ),
@@ -78,15 +81,19 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = [
+    HomeScreen(),
     PersoneScreen(),
     MedicinaliScreen(),
     MalattiaScreen(),
+    ImpostazioniScreen(),
   ];
 
   final List<String> _titles = [
+    'Home',
     'Persone',
     'Medicinali',
     'Malattia',
+    'Impostazioni',
   ];
 
   @override
@@ -95,15 +102,6 @@ class _MainScreenState extends State<MainScreen> {
       appBar: AppBar(
         title: Text(_titles[_currentIndex]),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.logout),
-            tooltip: 'Esci',
-            onPressed: () async {
-              await FirebaseAuth.instance.signOut();
-            },
-          ),
-        ],
       ),
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
@@ -113,9 +111,13 @@ class _MainScreenState extends State<MainScreen> {
             _currentIndex = index;
           });
         },
-        selectedItemColor: Color(0xFF1976D2),
+        selectedItemColor: Color(0xFF6B3410),
         unselectedItemColor: Color(0xFF90A4AE),
         items: [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.people),
             label: 'Persone',
@@ -127,6 +129,10 @@ class _MainScreenState extends State<MainScreen> {
           BottomNavigationBarItem(
             icon: Icon(Icons.healing),
             label: 'Malattia',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'Impostazioni',
           ),
         ],
       ),

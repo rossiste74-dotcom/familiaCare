@@ -300,6 +300,14 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
     }
   }
 
+  String _getPersonaNome(int id) {
+    try {
+      return _persone.firstWhere((p) => p.id == id).nome;
+    } catch (e) {
+      return 'Sconosciuto';
+    }
+  }
+
   Widget _buildTendenzaFebbre(Malattia malattia) {
     if (malattia.misurazioni.isEmpty) {
       return SizedBox.shrink();
@@ -346,7 +354,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
     
     return Row(
       children: [
-        Icon(Icons.medication, size: 18, color: Colors.pink),
+        Icon(Icons.medication, size: 18, color:  Color(0xFF6B3410)),
         SizedBox(width: 4),
         Expanded(
           child: Text(
@@ -368,10 +376,20 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
               itemCount: _malattie.length,
               itemBuilder: (context, index) {
                 final malattia = _malattie[index];
+                String nomePersona = _getPersonaNome(malattia.personaId);
                 return Card(
                   margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
-                    title: Text(malattia.nome, style: TextStyle(fontWeight: FontWeight.bold)),
+                    leading: CircleAvatar(
+                      child: Text(nomePersona.isNotEmpty ? nomePersona[0].toUpperCase() : '?'),
+                      backgroundColor: Color(0xFFFF8C42),
+                    ),
+                    title: Row(
+                      children: [
+                        Expanded(child: Text(malattia.nome, style: TextStyle(fontWeight: FontWeight.bold))),
+                        Text(nomePersona, style: TextStyle(fontSize: 14, color: Colors.grey[900])),
+                      ],
+                    ),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -400,7 +418,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddMalattiaDialog,
         child: Icon(Icons.add),
-        backgroundColor: Colors.pink,
+        backgroundColor: Color(0xFFFF8C42),
       ),
     );
   }
