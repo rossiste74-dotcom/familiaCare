@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import '../models/persona.dart';
+import '../services/database_service.dart';
+import 'package:intl/intl.dart';
+import 'persona_detail_screen.dart';
+
+class PersoneScreen extends StatefulWidget {
+  @override
+  _PersoneScreenState createState() => _PersoneScreenState();
+}
+
+class _PersoneScreenState extends State<PersoneScreen> {
+  final DatabaseService _dbService = DatabaseService();
+  List<Persona> _persone = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPersone();
+  }
+
+  Future<void> _loadPersone() async {
+    List<Persona> persone = await _dbService.getPersone();
+    setState(() {
+      _persone = persone;
+    });
+  }
+
+  Future<void> _showAddPersonaDialog() async {
+    final TextEditingController nomeController = TextEditingController();
+    final TextEditingController dataController = TextEditingController();
+    DateTime selectedDate = DateTime.now();
+    dataController.text = DateFormat('dd/MM/yyyy').format(selectedDate);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Aggiungi persona'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nomeController,
+              decoration: InputDecoration(labelText: 'Nome'),
+            ),
+            SizedBox(height: 10),
+            TextField(
+              controller: dataController,
+              decoration: InputDecoration(labelText: 'Data di nascita'),
+              readOnly: true,
+              onTap: () async {
+                final DateTime? picked = await showDatePicker(
+                  context: context,
+                  initialDate: selectedDate,
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) {
+                  selectedDate = picked;
+                  dataController.text = DateFormat('dd/MM/yyyy').format(picked);
+                }
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (nomeController.text.isNotEmpty && dataController.text.isNotEmpty) {
+                await _dbService.insertPersona(Persona(
+                  nome: nomeController.text,
+                  dataNascita: dataController.text,
+                ));
+                Navigator.pop(context);
+                _loadPersone();
+              }
+            },
+            child: Text('Salva'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _persone.isEmpty
+          ? Center(child: Text('Nessuna persona inserita'))
+          : ListView.builder(
+              itemCount: _persone.length,
+              itemBuilder: (context, index) {
+                final persona = _persone[index];
+                return Card(
+                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.blue,
+                      child: Text(
+                        persona.nome[0].toUpperCase(),
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    title: Text(persona.nome, style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('Data di nascita: ${persona.dataNascita}'),
+                    trailing: Icon(Icons.arrow_forward_ios),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PersonaDetailScreen(persona: persona),
+                        ),
+                      );
+                      _loadPersone();
+                    },
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddPersonaDialog,
+        child: Icon(Icons.add),
+        backgroundColor: Colors.pink,
+      ),
+    );
+  }
+}
