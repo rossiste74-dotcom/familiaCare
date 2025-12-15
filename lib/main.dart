@@ -1,9 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/persone_screen.dart';
 import 'screens/medicinali_screen.dart';
 import 'screens/malattia_screen.dart';
+import 'screens/login_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inizializza Firebase
+  // NOTA: Devi eseguire 'flutterfire configure' prima di avviare l'app
+  // Vedi FIREBASE_SETUP.md per le istruzioni
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    print('Errore inizializzazione Firebase: $e');
+    print('Assicurati di aver eseguito "flutterfire configure"');
+  }
+  
   runApp(MyApp());
 }
 
@@ -27,7 +44,27 @@ class MyApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: MainScreen(),
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          // Mostra loading durante il controllo autenticazione
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+          
+          // Se l'utente è loggato, mostra la schermata principale
+          if (snapshot.hasData) {
+            return MainScreen();
+          }
+          
+          // Altrimenti mostra la schermata di login
+          return LoginScreen();
+        },
+      ),
     );
   }
 }
@@ -58,6 +95,15 @@ class _MainScreenState extends State<MainScreen> {
       appBar: AppBar(
         title: Text(_titles[_currentIndex]),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.logout),
+            tooltip: 'Esci',
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+            },
+          ),
+        ],
       ),
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(

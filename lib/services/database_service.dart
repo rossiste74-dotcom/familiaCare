@@ -1,10 +1,29 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
+import 'firebase_database_service.dart';
 
+// Factory per usare Firebase quando disponibile, altrimenti SharedPreferences
 class DatabaseService {
+  static DatabaseService? _instance;
+  
+  factory DatabaseService() {
+    if (_instance == null) {
+      // Se l'utente è loggato, usa Firebase
+      if (FirebaseAuth.instance.currentUser != null) {
+        return FirebaseDatabaseService();
+      }
+      // Altrimenti usa SharedPreferences
+      _instance = DatabaseService._internal();
+    }
+    return _instance!;
+  }
+  
+  DatabaseService._internal();
+
   static const String _keyPersone = 'persone';
   static const String _keyMedicinali = 'medicinali';
   static const String _keyMalattie = 'malattie';

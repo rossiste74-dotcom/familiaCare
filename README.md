@@ -1,73 +1,127 @@
-# FamiliaApp Flutter PWA
+# FamiliaApp - Gestione Sanitaria Familiare
 
-App per la gestione della famiglia con persistenza dati, realizzata in Flutter come Progressive Web App.
+App Flutter PWA per gestire lo stato di salute della famiglia: persone, malattie, misurazioni febbre e somministrazioni medicinali.
 
-## Funzionalità
+## 🚀 Funzionalità
 
-- **Persone**: Gestione anagrafica delle persone della famiglia (nome, data di nascita)
-- **Medicinali**: Elenco dei medicinali con descrizione e frequenza di somministrazione
-- **Malattia**: Gestione episodi di malattia con:
-  - Selezione persona
-  - Date inizio/fine
-  - Misurazioni febbre multiple (ora e valore)
-  - Somministrazioni medicine multiple (ora e medicinale)
+- ✅ **Gestione Persone**: Anagrafica familiare con calcolo età automatico
+- ✅ **Gestione Medicinali**: Farmaci con descrizione e frequenza
+- ✅ **Gestione Malattie**: Storico malattie per persona
+- ✅ **Misurazioni Febbre**: Tracciamento temperatura con grafico andamento
+- ✅ **Somministrazioni**: Timer per prossima dose di medicinale
+- ✅ **Autenticazione Firebase**: Login sicuro multi-utente
+- ✅ **Sincronizzazione Cloud**: Dati salvati su Firebase Firestore
 
-## Come eseguire l'app
+## 📱 Demo Online
+
+🌐 **[Prova l'app](https://srossi-eng.github.io/familiaApp/)**
+
+## 🔐 Sicurezza e Privacy
+
+- Password criptate con Firebase Auth
+- Dati isolati per utente (ogni utente vede solo i propri dati)
+- Connessione HTTPS obbligatoria
+- Conformità GDPR
+- Token di sessione con scadenza automatica
+
+## 🛠️ Tecnologie
+
+- **Flutter** 3.24.5
+- **Firebase Authentication** - Login sicuro
+- **Cloud Firestore** - Database NoSQL cloud
+- **FL Chart** - Grafici interattivi
+- **SharedPreferences** - Fallback offline
+
+## 📦 Installazione Locale
 
 ### Prerequisiti
-- Flutter SDK installato (https://flutter.dev/docs/get-started/install)
+- Flutter SDK 3.0+
+- Account Google (per Firebase)
+- Chrome (per sviluppo web)
 
-### Installazione dipendenze
+### Setup
+
+1. **Clona il repository**
 ```bash
-cd familiaAppFlu
+git clone https://github.com/srossi-eng/familiaApp.git
+cd familiaApp
+```
+
+2. **Installa le dipendenze**
+```bash
 flutter pub get
 ```
 
-### Esecuzione in modalità web (PWA)
+3. **Configura Firebase** (vedi [FIREBASE_SETUP.md](FIREBASE_SETUP.md))
+```bash
+# Installa FlutterFire CLI
+dart pub global activate flutterfire_cli
+
+# Configura Firebase
+flutterfire configure
+```
+
+4. **Avvia l'app**
 ```bash
 flutter run -d chrome
 ```
 
-### Build per produzione (PWA)
+## 📖 Guida Utilizzo
+
+### Primo Accesso
+1. Registra un account con email e password
+2. Accedi con le tue credenziali
+3. I dati saranno sincronizzati automaticamente
+
+### Gestione Dati
+1. **Persone**: Aggiungi membri della famiglia
+2. **Medicinali**: Inserisci farmaci con frequenza
+3. **Malattie**: Crea malattia associata a persona
+4. **Dettaglio Malattia**: Aggiungi misurazioni e somministrazioni
+
+### Funzionalità Avanzate
+- **Grafico Febbre**: Visualizza andamento temperatura
+- **Timer Medicinali**: Vedi quando assumere prossima dose
+- **Storico Completo**: Tutti i dati salvati nel cloud
+
+## 🌟 Caratteristiche Tecniche
+
+### Persistenza Dati
+- **Firebase Firestore** per utenti autenticati
+- **SharedPreferences** come fallback locale
+- Sincronizzazione automatica tra dispositivi
+
+### Struttura Dati Firestore
+```
+users/{userId}/
+  ├── persone/{personaId}
+  ├── medicinali/{medicinaleId}
+  └── malattie/{malattiaId}
+      ├── misurazioni: []
+      └── somministrazioni: []
+```
+
+## 🚀 Deploy
+
+### GitHub Pages
+Il progetto è configurato per deploy automatico su GitHub Pages:
 ```bash
 flutter build web --release
+git checkout gh-pages
+# Copia build/web/* nella root
+git push origin gh-pages
 ```
 
-I file della PWA saranno nella cartella `build/web` e possono essere deployati su qualsiasi web server.
-
-### Esecuzione su Android/iOS
+### Firebase Hosting
 ```bash
-flutter run
+firebase init hosting
+firebase deploy
 ```
 
-## Struttura del progetto
+## 📄 Licenza
 
-```
-lib/
-  ├── main.dart                 # Entry point dell'app
-  ├── models/                   # Modelli dati
-  │   ├── persona.dart
-  │   ├── medicinale.dart
-  │   └── malattia.dart
-  ├── services/                 # Servizi (database)
-  │   └── database_service.dart
-  └── screens/                  # Schermate UI
-      ├── persone_screen.dart
-      ├── medicinali_screen.dart
-      └── malattia_screen.dart
-web/
-  ├── index.html                # HTML principale per PWA
-  └── manifest.json             # Manifest PWA
-```
+Progetto open source - Usa liberamente
 
-## Tecnologie utilizzate
+## 👨‍💻 Autore
 
-- **Flutter**: Framework UI multi-piattaforma
-- **SQLite (sqflite)**: Database locale per persistenza dati
-- **Material Design**: UI moderna e professionale
-- **PWA**: Progressive Web App per esecuzione su browser
-
-## Note
-
-L'app utilizza SQLite per la persistenza dei dati, che funziona sia su mobile che su web (tramite IndexedDB).
-Per la versione web, i dati sono salvati nel browser locale.
+**srossi-eng** - [GitHub](https://github.com/srossi-eng)
