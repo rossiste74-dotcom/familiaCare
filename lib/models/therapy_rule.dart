@@ -9,6 +9,9 @@ class TherapyRule {
   final int? intervalHours;
   final int? maxDailyDoses;
   final int? durationDays;
+  final String? vitalParameter; // 'temperatura', 'saturazione', 'pressione'
+  final String? conditionOperator; // '>', '<', '>=', '<=', '=='
+  final double? conditionValue; // valore soglia (es. 38.5 per temperatura)
 
   TherapyRule({
     required this.id,
@@ -21,6 +24,9 @@ class TherapyRule {
     this.intervalHours,
     this.maxDailyDoses,
     this.durationDays,
+    this.vitalParameter,
+    this.conditionOperator,
+    this.conditionValue,
   });
 
   Map<String, dynamic> toMap() {
@@ -35,6 +41,9 @@ class TherapyRule {
       'intervalHours': intervalHours,
       'maxDailyDoses': maxDailyDoses,
       'durationDays': durationDays,
+      'vitalParameter': vitalParameter,
+      'conditionOperator': conditionOperator,
+      'conditionValue': conditionValue,
     };
   }
 
@@ -56,6 +65,9 @@ class TherapyRule {
       intervalHours: map['intervalHours'],
       maxDailyDoses: map['maxDailyDoses'],
       durationDays: map['durationDays'],
+      vitalParameter: map['vitalParameter'],
+      conditionOperator: map['conditionOperator'],
+      conditionValue: map['conditionValue']?.toDouble(),
     );
   }
 
@@ -70,6 +82,9 @@ class TherapyRule {
     int? intervalHours,
     int? maxDailyDoses,
     int? durationDays,
+    String? vitalParameter,
+    String? conditionOperator,
+    double? conditionValue,
   }) {
     return TherapyRule(
       id: id ?? this.id,
@@ -82,6 +97,9 @@ class TherapyRule {
       intervalHours: intervalHours ?? this.intervalHours,
       maxDailyDoses: maxDailyDoses ?? this.maxDailyDoses,
       durationDays: durationDays ?? this.durationDays,
+      vitalParameter: vitalParameter ?? this.vitalParameter,
+      conditionOperator: conditionOperator ?? this.conditionOperator,
+      conditionValue: conditionValue ?? this.conditionValue,
     );
   }
 }
@@ -93,6 +111,7 @@ enum RuleType {
   timing,        // Analizza orari (stomaco pieno/vuoto)
   interaction,   // Controlla interazioni
   maxDose,       // Controlla dose massima
+  conditional,   // Regola con condizioni su parametri vitali
 }
 
 enum RuleAction {

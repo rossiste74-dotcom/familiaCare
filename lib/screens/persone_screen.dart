@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/persona.dart';
+import '../models/malattia.dart';
 import '../services/database_service.dart';
 import 'package:intl/intl.dart';
 import 'persona_detail_screen.dart';
@@ -24,6 +25,73 @@ class _PersoneScreenState extends State<PersoneScreen> {
     setState(() {
       _persone = persone;
     });
+  }
+
+  Future<void> _deletePersona(Persona persona) async {
+    // Conta le malattie associate
+    List<Malattia> malattie = await _dbService.getMalattie();
+    int countMalattie = malattie.where((m) => m.personaId == persona.id).length;
+
+    bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Elimina persona'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sei sicuro di voler eliminare ${persona.nome}?'),
+            if (countMalattie > 0) ...[
+              SizedBox(height: 16),
+              Text(
+                '⚠️ ATTENZIONE: Verranno eliminate anche $countMalattie malattia/e associate!',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+            SizedBox(height: 8),
+            Text(
+              'Questa azione è irreversibile.',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      // Elimina prima le malattie associate
+      for (var malattia in malattie.where((m) => m.personaId == persona.id)) {
+        await _dbService.deleteMalattia(malattia.id!);
+      }
+      
+      // Poi elimina la persona
+      await _dbService.deletePersona(persona.id!);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${persona.nome} eliminata con successo'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      
+      _loadPersone();
+    }
   }
 
   Future<void> _showAddPersonaDialog() async {
@@ -107,7 +175,16 @@ class _PersoneScreenState extends State<PersoneScreen> {
                     ),
                     title: Text(persona.nome, style: TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('Data di nascita: ${persona.dataNascita}'),
-                    trailing: Icon(Icons.arrow_forward_ios),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => _deletePersona(persona),
+                        ),
+                        Icon(Icons.arrow_forward_ios),
+                      ],
+                    ),
                     onTap: () async {
                       await Navigator.push(
                         context,

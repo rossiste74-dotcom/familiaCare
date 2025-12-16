@@ -35,6 +35,66 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
     });
   }
 
+  Future<void> _deleteMalattia(Malattia malattia) async {
+    String nomePersona = _getPersonaNome(malattia.personaId);
+    
+    bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Elimina malattia'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sei sicuro di voler eliminare "${malattia.nome}" di $nomePersona?'),
+            if (malattia.misurazioni.isNotEmpty || malattia.somministrazioni.isNotEmpty) ...[
+              SizedBox(height: 16),
+              Text(
+                '⚠️ Verranno eliminati anche:',
+                style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold),
+              ),
+              if (malattia.misurazioni.isNotEmpty)
+                Text('  • ${malattia.misurazioni.length} misurazione/i febbre'),
+              if (malattia.somministrazioni.isNotEmpty)
+                Text('  • ${malattia.somministrazioni.length} somministrazione/i'),
+            ],
+            SizedBox(height: 8),
+            Text(
+              'Questa azione è irreversibile.',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await _dbService.deleteMalattia(malattia.id!);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${malattia.nome} eliminata con successo'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      
+      _loadData();
+    }
+  }
+
   Future<void> _showAddMalattiaDialog() async {
     if (_persone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -110,108 +170,6 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                       dataFineController.text = DateFormat('dd/MM/yyyy').format(picked);
                     }
                   },
-                ),
-                SizedBox(height: 20),
-                Text('Misurazioni febbre', style: TextStyle(fontWeight: FontWeight.bold)),
-                ...misurazioni.map((m) => Text('${m['ora']} - ${m['valore']}°C')).toList(),
-                ElevatedButton(
-                  onPressed: () async {
-                    final TimeOfDay? time = await showTimePicker(
-                      context: context,
-                      initialTime: TimeOfDay.now(),
-                    );
-                    if (time != null) {
-                      final TextEditingController valoreController = TextEditingController();
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text('Valore febbre'),
-                          content: TextField(
-                            controller: valoreController,
-                            decoration: InputDecoration(labelText: 'Temperatura (°C)'),
-                            keyboardType: TextInputType.number,
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: Text('Annulla'),
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                if (valoreController.text.isNotEmpty) {
-                                  setDialogState(() {
-                                    misurazioni.add({
-                                      'ora': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
-                                      'valore': double.parse(valoreController.text),
-                                    });
-                                  });
-                                  Navigator.pop(ctx);
-                                }
-                              },
-                              child: Text('OK'),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                  },
-                  child: Text('Aggiungi misurazione'),
-                ),
-                SizedBox(height: 20),
-                Text('Somministrazioni medicine', style: TextStyle(fontWeight: FontWeight.bold)),
-                ...somministrazioni.map((s) => Text('${s['ora']} - ${s['medicinale']}')).toList(),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (_medicinali.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Aggiungi prima almeno un medicinale!')),
-                      );
-                      return;
-                    }
-                    final TimeOfDay? time = await showTimePicker(
-                      context: context,
-                      initialTime: TimeOfDay.now(),
-                    );
-                    if (time != null) {
-                      Medicinale? selectedMed = _medicinali.first;
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text('Seleziona medicinale'),
-                          content: DropdownButton<Medicinale>(
-                            value: selectedMed,
-                            items: _medicinali.map((m) => DropdownMenuItem(
-                              value: m,
-                              child: Text(m.nome),
-                            )).toList(),
-                            onChanged: (value) {
-                              selectedMed = value;
-                            },
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: Text('Annulla'),
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                setDialogState(() {
-                                  somministrazioni.add({
-                                    'ora': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
-                                    'medicinale': selectedMed!.nome,
-                                    'medicinaleId': selectedMed!.id,
-                                  });
-                                });
-                                Navigator.pop(ctx);
-                              },
-                              child: Text('OK'),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                  },
-                  child: Text('Aggiungi somministrazione'),
                 ),
               ],
             ),
@@ -447,7 +405,16 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                         _buildUltimoMedicinale(malattia),
                       ],
                     ),
-                    trailing: Icon(Icons.arrow_forward_ios),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => _deleteMalattia(malattia),
+                        ),
+                        Icon(Icons.arrow_forward_ios),
+                      ],
+                    ),
                     onTap: () async {
                       await Navigator.push(
                         context,

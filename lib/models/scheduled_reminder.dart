@@ -8,6 +8,10 @@ class ScheduledReminder {
   final bool completed;
   final String? notes;
   final int? intervalHours;
+  final bool? isConditional; // true se richiede verifica condizione
+  final String? conditionParameter; // parametro da verificare
+  final String? conditionOperator; // operatore di confronto
+  final double? conditionValue; // valore soglia
 
   ScheduledReminder({
     required this.id,
@@ -19,6 +23,10 @@ class ScheduledReminder {
     this.completed = false,
     this.notes,
     this.intervalHours,
+    this.isConditional,
+    this.conditionParameter,
+    this.conditionOperator,
+    this.conditionValue,
   });
 
   Map<String, dynamic> toMap() {
@@ -32,6 +40,10 @@ class ScheduledReminder {
       'completed': completed,
       'notes': notes,
       'intervalHours': intervalHours,
+      'isConditional': isConditional,
+      'conditionParameter': conditionParameter,
+      'conditionOperator': conditionOperator,
+      'conditionValue': conditionValue,
     };
   }
 
@@ -46,6 +58,10 @@ class ScheduledReminder {
       completed: map['completed'] ?? false,
       notes: map['notes'],
       intervalHours: map['intervalHours'],
+      isConditional: map['isConditional'],
+      conditionParameter: map['conditionParameter'],
+      conditionOperator: map['conditionOperator'],
+      conditionValue: map['conditionValue']?.toDouble(),
     );
   }
 
@@ -59,6 +75,10 @@ class ScheduledReminder {
     bool? completed,
     String? notes,
     int? intervalHours,
+    bool? isConditional,
+    String? conditionParameter,
+    String? conditionOperator,
+    double? conditionValue,
   }) {
     return ScheduledReminder(
       id: id ?? this.id,
@@ -70,6 +90,10 @@ class ScheduledReminder {
       completed: completed ?? this.completed,
       notes: notes ?? this.notes,
       intervalHours: intervalHours ?? this.intervalHours,
+      isConditional: isConditional ?? this.isConditional,
+      conditionParameter: conditionParameter ?? this.conditionParameter,
+      conditionOperator: conditionOperator ?? this.conditionOperator,
+      conditionValue: conditionValue ?? this.conditionValue,
     );
   }
 }

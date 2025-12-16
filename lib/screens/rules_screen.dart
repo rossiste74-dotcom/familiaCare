@@ -98,6 +98,10 @@ class _RulesScreenState extends State<RulesScreen> {
         typeIcon = Icons.shield;
         typeColor = Colors.deepOrange;
         break;
+      case RuleType.conditional:
+        typeIcon = Icons.thermostat;
+        typeColor = Colors.teal;
+        break;
     }
 
     return Card(

@@ -103,6 +103,24 @@ class RulesService {
       enabled: true,
       customMessage: '⚠️ Assumere sempre a stomaco pieno per proteggere la mucosa gastrica',
     ),
+    TherapyRule(
+      id: 'rule_conditional_temperature',
+      name: 'Frequenza condizionale (temperatura)',
+      pattern: r'ogni\s+(\d+)\s+or[ae]\s+se\s+temperatura\s*([><=]+)\s*(\d+\.?\d*)',
+      type: RuleType.conditional,
+      action: RuleAction.reminder,
+      enabled: true,
+      customMessage: '🌡️ Somministrazione condizionata alla temperatura',
+    ),
+    TherapyRule(
+      id: 'rule_conditional_fever',
+      name: 'Al bisogno se febbre',
+      pattern: r'al\s+bisogno\s+se\s+(febbre|temperatura)\s*([>>=]+)\s*(\d+\.?\d*)',
+      type: RuleType.conditional,
+      action: RuleAction.reminder,
+      enabled: true,
+      customMessage: '🌡️ Da somministrare solo in caso di febbre',
+    ),
   ];
 
   // Carica tutte le regole (predefinite + personalizzate)

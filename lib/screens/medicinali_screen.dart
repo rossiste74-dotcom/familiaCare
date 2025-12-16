@@ -24,6 +24,53 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
     });
   }
 
+  Future<void> _deleteMedicinale(Medicinale medicinale) async {
+    bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Elimina medicinale'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sei sicuro di voler eliminare "${medicinale.nome}"?'),
+            SizedBox(height: 8),
+            Text(
+              'Questa azione è irreversibile.',
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await _dbService.deleteMedicinale(medicinale.id!);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${medicinale.nome} eliminato con successo'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      
+      _loadMedicinali();
+    }
+  }
+
   Future<void> _showAddMedicinaleDialog([Medicinale? medicinale]) async {
     final TextEditingController nomeController = TextEditingController(text: medicinale?.nome);
     final TextEditingController descrizioneController = TextEditingController(text: medicinale?.descrizione);
@@ -105,9 +152,18 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
                         Text('Frequenza: ${medicinale.frequenza}'),
                       ],
                     ),
-                    trailing: IconButton(
-                      icon: Icon(Icons.edit, color:  Color(0xFFFF8C42)),
-                      onPressed: () => _showAddMedicinaleDialog(medicinale),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(Icons.edit, color: Color(0xFFFF8C42)),
+                          onPressed: () => _showAddMedicinaleDialog(medicinale),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => _deleteMedicinale(medicinale),
+                        ),
+                      ],
                     ),
                   ),
                 );

@@ -22,6 +22,10 @@ class TherapyParser {
     int? dailyCount;
     int? durationDays;
     String? timing;
+    bool isConditional = false;
+    String? conditionParameter;
+    String? conditionOperator;
+    double? conditionValue;
 
     for (var rule in rules) {
       try {
@@ -113,6 +117,42 @@ class TherapyParser {
             case RuleType.interaction:
               if (rule.customMessage != null) {
                 warnings.add(rule.customMessage!);
+              }
+              break;
+
+            case RuleType.conditional:
+              isConditional = true;
+              
+              // Pattern: "ogni X ore se temperatura > Y"
+              if (match.groupCount >= 3) {
+                int? hours = int.tryParse(match.group(1)!);
+                String operator = match.group(2)!;
+                double? threshold = double.tryParse(match.group(3)!);
+                
+                if (hours != null && threshold != null) {
+                  intervalHours = hours;
+                  dailyCount = 24 ~/ hours;
+                  conditionParameter = 'temperatura';
+                  conditionOperator = operator;
+                  conditionValue = threshold;
+                  
+                  parsedInfo.add(ParsedInfo(
+                    key: 'condizione',
+                    value: 'Temperatura $operator ${threshold}°C',
+                  ));
+                  
+                  parsedInfo.add(ParsedInfo(
+                    key: 'frequenza_condizionale',
+                    value: 'ogni $hours ore (se condizione verificata)',
+                  ));
+                  
+                  if (rule.customMessage != null) {
+                    suggestions.add(rule.customMessage!);
+                  }
+                  
+                  suggestions.add('📋 Prima somministrazione: verificare temperatura > ${threshold}°C');
+                  suggestions.add('⏰ Somministrazioni successive: ogni $hours ore');
+                }
               }
               break;
           }
