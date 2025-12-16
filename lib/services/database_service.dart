@@ -141,6 +141,19 @@ class DatabaseService {
     return jsonList.map((json) => Malattia.fromMap(jsonDecode(json))).toList();
   }
 
+  Future<Malattia?> getMalattiaById(String id) async {
+    List<Malattia> malattie = await getMalattie();
+    try {
+      int intId = int.parse(id);
+      return malattie.firstWhere(
+        (m) => m.id == intId,
+        orElse: () => throw Exception('Malattia non trovata'),
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
   Future<int> deleteMalattia(int id) async {
     final prefs = await SharedPreferences.getInstance();
     List<Malattia> malattie = await getMalattie();

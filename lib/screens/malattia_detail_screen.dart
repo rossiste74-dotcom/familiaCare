@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/malattia.dart';
 import '../models/medicinale.dart';
 import '../services/database_service.dart';
+import '../services/therapy_parser.dart';
+import '../services/reminder_service.dart';
+import '../models/therapy_rule.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -16,6 +19,8 @@ class MalattiaDetailScreen extends StatefulWidget {
 
 class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   final DatabaseService _dbService = DatabaseService();
+  final ReminderService _reminderService = ReminderService();
+  late Malattia _malattiaCorrente;
   List<MisurazioneFebbre> _misurazioni = [];
   List<SomministrazioneMedicina> _somministrazioni = [];
   List<Medicinale> _medicinali = [];
@@ -23,12 +28,13 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _malattiaCorrente = widget.malattia;
     _loadData();
   }
 
   Future<void> _loadData() async {
-    List<MisurazioneFebbre> misurazioni = await _dbService.getMisurazioniByMalattia(widget.malattia.id!);
-    List<SomministrazioneMedicina> somministrazioni = await _dbService.getSomministrazioniByMalattia(widget.malattia.id!);
+    List<MisurazioneFebbre> misurazioni = await _dbService.getMisurazioniByMalattia(_malattiaCorrente.id!);
+    List<SomministrazioneMedicina> somministrazioni = await _dbService.getSomministrazioniByMalattia(_malattiaCorrente.id!);
     List<Medicinale> medicinali = await _dbService.getMedicinali();
     
     setState(() {
@@ -39,15 +45,67 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   }
 
   List<NotaDescrizione> _getDescrizioniOrdinate() {
-    List<NotaDescrizione> lista = List.from(widget.malattia.descrizioni);
+    List<NotaDescrizione> lista = List.from(_malattiaCorrente.descrizioni);
     lista.sort((a, b) => b.data.compareTo(a.data)); // Più recenti prima
     return lista;
   }
 
   List<NotaTerapia> _getTerapieOrdinate() {
-    List<NotaTerapia> lista = List.from(widget.malattia.terapie);
+    List<NotaTerapia> lista = List.from(_malattiaCorrente.terapie);
     lista.sort((a, b) => b.data.compareTo(a.data)); // Più recenti prima
     return lista;
+  }
+
+  Future<void> _terminaMalattia() async {
+    DateTime? selectedDate = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateFormat('dd/MM/yyyy').parse(_malattiaCorrente.dataInizio),
+      lastDate: DateTime.now().add(Duration(days: 365)),
+      locale: const Locale('it', 'IT'),
+    );
+
+    if (selectedDate != null) {
+      bool? confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Termina malattia'),
+          content: Text(
+            'Confermi di voler terminare questa malattia in data ${DateFormat('dd/MM/yyyy').format(selectedDate)}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text('Annulla'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+              ),
+              child: Text('Conferma'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm == true) {
+        final updatedMalattia = _malattiaCorrente.copyWith(
+          dataFine: DateFormat('dd/MM/yyyy').format(selectedDate),
+        );
+        await _dbService.updateMalattia(updatedMalattia);
+        setState(() {
+          _malattiaCorrente = updatedMalattia;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✅ Malattia terminata'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _showAddDescrizioneDialog() async {
@@ -89,37 +147,172 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
 
   Future<void> _showAddTerapiaDialog() async {
     final TextEditingController testoController = TextEditingController();
+    TherapyAnalysis? currentAnalysis;
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Aggiungi Terapia'),
-        content: TextField(
-          controller: testoController,
-          decoration: InputDecoration(labelText: 'Descrizione terapia'),
-          maxLines: 3,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Annulla'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (testoController.text.isNotEmpty) {
-                widget.malattia.terapie.add(NotaTerapia(
-                  testo: testoController.text,
-                  data: DateTime.now(),
-                ));
-                await _dbService.updateMalattia(widget.malattia);
-                Navigator.pop(context);
-                setState(() {});
-              }
-            },
-            child: Text('Salva'),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Text('Aggiungi Terapia'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: testoController,
+                    decoration: InputDecoration(
+                      labelText: 'Descrizione terapia',
+                      hintText: 'es. Tachipirina 500mg ogni 6 ore per 3 giorni',
+                    ),
+                    maxLines: 3,
+                    autofocus: true,
+                    onChanged: (text) async {
+                      if (text.isNotEmpty) {
+                        // Estrai il nome del medicinale (prima parola)
+                        String medicineName = text.trim().split(' ').first;
+                        final analysis = await TherapyParser.parseTherapy(text, medicineName: medicineName);
+                        setDialogState(() {
+                          currentAnalysis = analysis;
+                        });
+                      } else {
+                        setDialogState(() {
+                          currentAnalysis = null;
+                        });
+                      }
+                    },
+                  ),
+                  SizedBox(height: 16),
+                  // Mostra anteprima analisi
+                  if (currentAnalysis != null && 
+                      (currentAnalysis!.parsedInfo.isNotEmpty || 
+                       currentAnalysis!.suggestions.isNotEmpty ||
+                       currentAnalysis!.warnings.isNotEmpty))
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Color(0xFFFFF8F0),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Color(0xFFFF8C42).withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '📋 Analisi automatica:',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          SizedBox(height: 8),
+                          if (currentAnalysis!.parsedInfo.isNotEmpty)
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: currentAnalysis!.parsedInfo.map((info) {
+                                return Chip(
+                                  label: Text(
+                                    '${info.key}: ${info.value}${info.unit ?? ''}',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                  backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
+                                  padding: EdgeInsets.zero,
+                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                );
+                              }).toList(),
+                            ),
+                          if (currentAnalysis!.suggestions.isNotEmpty) ...[
+                            SizedBox(height: 8),
+                            ...currentAnalysis!.suggestions.map((s) => 
+                              Text(s, style: TextStyle(fontSize: 12, color: Colors.green[700]))),
+                          ],
+                          if (currentAnalysis!.warnings.isNotEmpty) ...[
+                            SizedBox(height: 8),
+                            ...currentAnalysis!.warnings.map((w) => 
+                              Text(w, style: TextStyle(fontSize: 12, color: Colors.orange[800], fontWeight: FontWeight.w500))),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Annulla'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (testoController.text.isNotEmpty) {
+                    // Aggiungi terapia
+                    widget.malattia.terapie.add(NotaTerapia(
+                      testo: testoController.text,
+                      data: DateTime.now(),
+                    ));
+                    await _dbService.updateMalattia(widget.malattia);
+                    
+                    // Crea reminder automatici
+                    if (currentAnalysis != null && currentAnalysis!.schedules.isNotEmpty) {
+                      try {
+                        // Estrai nome medicinale dal testo o usa generico
+                        String medicineName = 'Medicinale';
+                        if (currentAnalysis!.parsedInfo.any((p) => p.key.toLowerCase().contains('farmaco'))) {
+                          medicineName = currentAnalysis!.parsedInfo
+                              .firstWhere((p) => p.key.toLowerCase().contains('farmaco'))
+                              .value.toString();
+                        } else {
+                          // Prova a estrarre la prima parola (spesso è il nome del farmaco)
+                          List<String> words = testoController.text.trim().split(' ');
+                          if (words.isNotEmpty) {
+                            medicineName = words[0];
+                          }
+                        }
+                        
+                        print('📅 Creazione reminder per: $medicineName');
+                        print('📅 Schedules trovati: ${currentAnalysis!.schedules.length}');
+                        
+                        await _reminderService.createRemindersFromTherapy(
+                          malattiaId: widget.malattia.id!.toString(),
+                          terapiaText: testoController.text,
+                          medicineName: medicineName,
+                        );
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('✅ Terapia salvata e reminder programmati'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } catch (e) {
+                        print('Errore creazione reminder: $e');
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('⚠️ Terapia salvata ma errore nei reminder'),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                      }
+                    } else {
+                      print('❌ Nessuno schedule trovato nell\'analisi');
+                      if (currentAnalysis != null) {
+                        print('📋 ParsedInfo: ${currentAnalysis!.parsedInfo.map((p) => '${p.key}=${p.value}').join(', ')}');
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('✅ Terapia salvata'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                    
+                    Navigator.pop(context);
+                    setState(() {});
+                  }
+                },
+                child: Text('Salva'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -453,10 +646,36 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Informazioni', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Informazioni', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          if (widget.malattia.dataFine == null)
+                            ElevatedButton.icon(
+                              onPressed: _terminaMalattia,
+                              icon: Icon(Icons.check_circle),
+                              label: Text('Termina'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                        ],
+                      ),
                       SizedBox(height: 8),
                       Text('Data inizio: ${widget.malattia.dataInizio}'),
-                      Text('Data fine: ${widget.malattia.dataFine ?? "In corso"}'),
+                      Row(
+                        children: [
+                          Text('Data fine: '),
+                          Text(
+                            widget.malattia.dataFine ?? "In corso",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: widget.malattia.dataFine == null ? Colors.orange : Colors.green,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -507,13 +726,67 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                       ),
                     )
                   : Column(
-                      children: _getTerapieOrdinate().map((t) => Card(
-                        child: ListTile(
-                          leading: Icon(Icons.medical_services, color: Colors.purple),
-                          title: Text(t.testo),
-                          subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(t.data)),
-                        ),
-                      )).toList(),
+                      children: _getTerapieOrdinate().map((t) {
+                        return FutureBuilder<TherapyAnalysis>(
+                          future: TherapyParser.parseTherapy(t.testo),
+                          builder: (context, snapshot) {
+                            TherapyAnalysis? analysis = snapshot.data;
+                            
+                            return Card(
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    leading: Icon(Icons.medical_services, color: Color(0xFF6B3410)),
+                                    title: Text(t.testo),
+                                    subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(t.data)),
+                                  ),
+                                  // Mostra analisi se disponibile
+                                  if (analysis != null && 
+                                      (analysis.parsedInfo.isNotEmpty || 
+                                       analysis.suggestions.isNotEmpty || 
+                                       analysis.warnings.isNotEmpty))
+                                    Container(
+                                      padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Divider(),
+                                          // Info estratte
+                                          if (analysis.parsedInfo.isNotEmpty) ...[
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: analysis.parsedInfo.map((info) {
+                                                return Chip(
+                                                  label: Text(
+                                                    '${info.key}: ${info.value}${info.unit ?? ''}',
+                                                    style: TextStyle(fontSize: 12),
+                                                  ),
+                                                  backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
+                                                );
+                                              }).toList(),
+                                            ),
+                                            SizedBox(height: 8),
+                                          ],
+                                          // Suggerimenti
+                                          ...analysis.suggestions.map((s) => Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 2),
+                                        child: Text(s, style: TextStyle(fontSize: 13, color: Colors.green[700])),
+                                      )).toList(),
+                                      // Warnings
+                                      ...analysis.warnings.map((w) => Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 2),
+                                        child: Text(w, style: TextStyle(fontSize: 13, color: Colors.orange[800], fontWeight: FontWeight.w500)),
+                                      )).toList(),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                          },
+                        );
+                      }).toList(),
                     ),
               SizedBox(height: 20),
               if (_misurazioni.isNotEmpty) ...[

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'rules_screen.dart';
 
 class ImpostazioniScreen extends StatefulWidget {
   @override
@@ -195,6 +196,29 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            SizedBox(height: 20),
+            
+            // Sezione Regole Terapia
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
+                  child: Icon(Icons.rule, color: Color(0xFFFF8C42)),
+                ),
+                title: Text(
+                  'Regole Terapia',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text('Gestisci regole di analisi automatica'),
+                trailing: Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => RulesScreen()),
+                  );
+                },
               ),
             ),
             SizedBox(height: 20),

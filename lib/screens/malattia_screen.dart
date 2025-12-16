@@ -5,6 +5,7 @@ import '../models/medicinale.dart';
 import '../services/database_service.dart';
 import 'package:intl/intl.dart';
 import 'malattia_detail_screen.dart';
+import 'package:fl_chart/fl_chart.dart';
 
 class MalattiaScreen extends StatefulWidget {
   @override
@@ -367,6 +368,50 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
     );
   }
 
+  Widget _buildMiniGraficoFebbre(Malattia malattia) {
+    if (malattia.misurazioni.isEmpty) {
+      return SizedBox.shrink();
+    }
+
+    List<FlSpot> spots = [];
+    List<MisurazioneFebbre> misurazioni = malattia.misurazioni.take(10).toList();
+    
+    for (int i = 0; i < misurazioni.length; i++) {
+      spots.add(FlSpot(i.toDouble(), misurazioni[i].valore));
+    }
+
+    double minY = misurazioni.map((m) => m.valore).reduce((a, b) => a < b ? a : b) - 0.3;
+    double maxY = misurazioni.map((m) => m.valore).reduce((a, b) => a > b ? a : b) + 0.3;
+
+    return Container(
+      height: 40,
+      margin: EdgeInsets.only(top: 4),
+      child: LineChart(
+        LineChartData(
+          gridData: FlGridData(show: false),
+          titlesData: FlTitlesData(show: false),
+          borderData: FlBorderData(show: false),
+          minY: minY,
+          maxY: maxY,
+          lineBarsData: [
+            LineChartBarData(
+              spots: spots,
+              isCurved: true,
+              color: Color(0xFFFF8C42),
+              barWidth: 2,
+              dotData: FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: true,
+                color: Color(0xFFFF8C42).withOpacity(0.1),
+              ),
+            ),
+          ],
+          lineTouchData: LineTouchData(enabled: false),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -397,6 +442,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                         Text('Fine: ${malattia.dataFine ?? "In corso"}'),
                         SizedBox(height: 8),
                         _buildTendenzaFebbre(malattia),
+                        _buildMiniGraficoFebbre(malattia),
                         SizedBox(height: 4),
                         _buildUltimoMedicinale(malattia),
                       ],

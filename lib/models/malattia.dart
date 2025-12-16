@@ -101,6 +101,30 @@ class Malattia {
           : [],
     );
   }
+
+  Malattia copyWith({
+    int? id,
+    String? nome,
+    String? dataInizio,
+    String? dataFine,
+    int? personaId,
+    List<NotaDescrizione>? descrizioni,
+    List<NotaTerapia>? terapie,
+    List<MisurazioneFebbre>? misurazioni,
+    List<SomministrazioneMedicina>? somministrazioni,
+  }) {
+    return Malattia(
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      dataInizio: dataInizio ?? this.dataInizio,
+      dataFine: dataFine ?? this.dataFine,
+      personaId: personaId ?? this.personaId,
+      descrizioni: descrizioni ?? this.descrizioni,
+      terapie: terapie ?? this.terapie,
+      misurazioni: misurazioni ?? this.misurazioni,
+      somministrazioni: somministrazioni ?? this.somministrazioni,
+    );
+  }
 }
 
 class MisurazioneFebbre {

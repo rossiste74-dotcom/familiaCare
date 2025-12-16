@@ -1,16 +1,28 @@
-# FamiliaApp - Gestione Sanitaria Familiare
+# FamiliaCare - Gestione Sanitaria Familiare
 
-App Flutter PWA per gestire lo stato di salute della famiglia: persone, malattie, misurazioni febbre e somministrazioni medicinali.
+App Flutter PWA intelligente per la gestione completa della salute familiare con analisi automatica delle terapie e reminder programmati.
 
 ## 🚀 Funzionalità
 
+### 👥 Gestione Base
 - ✅ **Gestione Persone**: Anagrafica familiare con calcolo età automatico
 - ✅ **Gestione Medicinali**: Farmaci con descrizione e frequenza
-- ✅ **Gestione Malattie**: Storico malattie per persona
-- ✅ **Misurazioni Febbre**: Tracciamento temperatura con grafico andamento
-- ✅ **Somministrazioni**: Timer per prossima dose di medicinale
+- ✅ **Gestione Malattie**: Storico completo malattie per persona con date inizio/fine
+- ✅ **Misurazioni Febbre**: Tracciamento temperatura con grafico andamento interattivo
+- ✅ **Somministrazioni**: Registro completo somministrazioni medicinali
+
+### 🤖 Funzionalità Intelligenti (NUOVO)
+- ✨ **Analisi Automatica Terapie**: Parsing intelligente del testo con riconoscimento di dosaggio, frequenza e durata
+- ⏰ **Reminder Automatici**: Generazione automatica di promemoria basati sul testo della terapia
+- 📋 **Gestione Regole Terapia**: Sistema personalizzabile di regole con regex per analisi terapie
+- 📅 **Calendario Reminder**: Vista calendario con promemoria organizzati (Oggi/Prossimi/Calendario)
+- 🎯 **Schedulazione Intelligente**: Calcolo automatico orari e date per assunzione farmaci
+- ⚕️ **Ciclo Vita Malattie**: Possibilità di terminare malattie con data fine specifica
+
+### 🔐 Sicurezza & Cloud
 - ✅ **Autenticazione Firebase**: Login sicuro multi-utente
 - ✅ **Sincronizzazione Cloud**: Dati salvati su Firebase Firestore
+- ✅ **Fallback Offline**: SharedPreferences per funzionamento senza connessione
 
 ## 📱 Demo Online
 
@@ -26,11 +38,19 @@ App Flutter PWA per gestire lo stato di salute della famiglia: persone, malattie
 
 ## 🛠️ Tecnologie
 
-- **Flutter** 3.24.5
-- **Firebase Authentication** - Login sicuro
-- **Cloud Firestore** - Database NoSQL cloud
-- **FL Chart** - Grafici interattivi
-- **SharedPreferences** - Fallback offline
+- **Flutter** 3.24.5 - Framework UI cross-platform
+- **Firebase Authentication** 5.7.0 - Login sicuro
+- **Cloud Firestore** 5.6.12 - Database NoSQL cloud
+- **FL Chart** 0.66.2 - Grafici interattivi temperatura
+- **flutter_svg** 2.0.10 - Supporto loghi SVG
+- **intl** 0.19.0 - Localizzazione italiana e formattazione date
+- **SharedPreferences** 2.5.3 - Persistenza locale e fallback offline
+
+### Architettura
+- **Services Layer**: Database, Reminder, Rules, TherapyParser
+- **Models**: Malattia, Persona, Medicinale, TherapyRule, ReminderSchedule
+- **Screens**: Home, Persone, Medicinali, Malattie, Reminder, Impostazioni, Rules
+- **Widgets**: SimpleCalendar, TemperatureChart, PersonCard
 
 ## 📦 Installazione Locale
 
@@ -71,35 +91,90 @@ flutter run -d chrome
 ### Primo Accesso
 1. Registra un account con email e password
 2. Accedi con le tue credenziali
-3. I dati saranno sincronizzati automaticamente
+3. I dati saranno sincronizzati automaticamente su cloud
 
-### Gestione Dati
-1. **Persone**: Aggiungi membri della famiglia
-2. **Medicinali**: Inserisci farmaci con frequenza
-3. **Malattie**: Crea malattia associata a persona
-4. **Dettaglio Malattia**: Aggiungi misurazioni e somministrazioni
+### Workflow Completo
+1. **Persone**: Aggiungi membri della famiglia con data di nascita
+2. **Medicinali**: Inserisci farmaci disponibili (opzionale per reminder automatici)
+3. **Malattie**: Crea malattia associata a una persona
+4. **Dettaglio Malattia**: 
+   - Aggiungi descrizioni e note
+   - Inserisci terapie (es. "Tachipirina 500mg ogni 6 ore per 3 giorni")
+   - L'app genererà **automaticamente** i reminder programmati
+   - Aggiungi misurazioni febbre e visualizza il grafico
+   - Registra somministrazioni medicinali
+5. **Reminder**: Visualizza promemoria nella schermata dedicata
+   - Tab **Oggi**: Reminder di oggi con check completamento
+   - Tab **Prossimi**: Tutti i reminder futuri
+   - Tab **Calendario**: Vista mensile con selezione date
+6. **Termina Malattia**: Imposta data fine quando la persona guarisce
 
-### Funzionalità Avanzate
-- **Grafico Febbre**: Visualizza andamento temperatura
-- **Timer Medicinali**: Vedi quando assumere prossima dose
-- **Storico Completo**: Tutti i dati salvati nel cloud
+### Sistema Regole Terapia (Avanzato)
+1. Vai in **Impostazioni** → **Regole Terapia**
+2. Visualizza le 11 regole predefinite già attive
+3. Abilita/disabilita regole esistenti con l'interruttore
+4. Crea nuove regole personalizzate con il pulsante **"+"**
+5. Testa le regole scrivendo terapie nel dettaglio malattia
+6. Consulta [GUIDA_REGOLE_TERAPIA.md](GUIDA_REGOLE_TERAPIA.md) per approfondimenti
+
+### Esempi Terapie Riconosciute
+```
+✅ Tachipirina 500mg ogni 6 ore per 3 giorni
+   → Genera 12 reminder (4 al giorno × 3 giorni)
+
+✅ Antibiotico 2 compresse 3 volte al giorno per 1 settimana
+   → Genera 21 reminder (3 al giorno × 7 giorni)
+
+✅ Sciroppo 5ml ogni 8 ore per 5 giorni
+   → Genera 15 reminder (3 al giorno × 5 giorni)
+```
 
 ## 🌟 Caratteristiche Tecniche
 
+### Analisi Intelligente Terapie
+- **TherapyParser**: Servizio asincrono che analizza testo terapie
+- **11 Regole Predefinite**: Riconoscimento dosaggio, frequenza, durata, orari
+- **Pattern Regex Dinamici**: Sistema espandibile di pattern personalizzabili
+- **Tipi Regole**: Dosaggio, Frequenza, Durata, Orario, Interazione, Dose Massima
+- **Azioni**: Reminder, Alert, Suggestion, Block, Track
+
+### Generazione Automatica Reminder
+- **Calcolo Intelligente**: Estrae intervallo ore e durata dal testo
+- **Scheduling Flessibile**: Supporta "ogni X ore" e "X volte al giorno"
+- **Date Range**: Genera promemoria per tutta la durata della terapia
+- **Notifiche**: Badge e visualizzazione calendario con eventi
+
 ### Persistenza Dati
-- **Firebase Firestore** per utenti autenticati
-- **SharedPreferences** come fallback locale
+- **Firebase Firestore** per utenti autenticati (priorità)
+- **SharedPreferences** come fallback locale e modalità offline
 - Sincronizzazione automatica tra dispositivi
+- Isolamento dati per utente (privacy garantita)
 
 ### Struttura Dati Firestore
 ```
 users/{userId}/
   ├── persone/{personaId}
   ├── medicinali/{medicinaleId}
-  └── malattie/{malattiaId}
-      ├── misurazioni: []
-      └── somministrazioni: []
+  ├── malattie/{malattiaId}
+  │   ├── id, nome, dataInizio, dataFine
+  │   ├── descrizioni: [{testo, data}]
+  │   ├── terapie: [{testo, data}]
+  │   ├── misurazioni: [{ora, valore}]
+  │   └── somministrazioni: [{ora, medicinaleId}]
+  ├── reminders/{reminderId}
+  │   ├── medicineName, scheduledTime, isCompleted
+  │   ├── relatedType, relatedId (malattia)
+  │   └── notes
+  └── therapyRules/{ruleId}
+      ├── name, type, action, pattern, enabled
+      └── customMessage
 ```
+
+### Localizzazione Italiana
+- Date formattate con `DateFormat` locale 'it'
+- Calendario con nomi mesi/giorni in italiano
+- DatePicker con supporto MaterialLocalizations
+- Interfaccia completamente localizzata
 
 ## 🚀 Deploy
 
@@ -122,6 +197,29 @@ firebase deploy
 
 Progetto open source - Usa liberamente
 
-## 👨‍💻 Autore
+## � Documentazione Aggiuntiva
+
+- [GUIDA_REGOLE_TERAPIA.md](GUIDA_REGOLE_TERAPIA.md) - Tutorial completo sistema regole
+- [FIREBASE_SETUP.md](FIREBASE_SETUP.md) - Configurazione Firebase passo-passo
+
+## 🆕 Changelog
+
+### v1.1.0 (Dicembre 2025) - CURRENT
+- ✨ **Sistema Regole Terapia**: 11 regole predefinite + creazione personalizzata
+- ⏰ **Reminder Automatici**: Generazione automatica da testo terapia
+- 📅 **Calendario Reminder**: Vista organizzata Oggi/Prossimi/Calendario
+- 🎯 **Parsing Intelligente**: Riconoscimento dosaggio, frequenza, durata
+- ⚕️ **Terminazione Malattie**: Imposta data fine con DatePicker
+- 🇮🇹 **Localizzazione Italiana**: Date, calendario e UI completamente in italiano
+- 🔧 **Impostazioni Avanzate**: Accesso gestione regole da menu impostazioni
+
+### v1.0.0 (Novembre 2025)
+- 🚀 Rilascio iniziale
+- 👥 Gestione persone, medicinali, malattie
+- 📊 Grafici temperatura con FL Chart
+- 🔐 Autenticazione Firebase
+- ☁️ Sync Cloud Firestore
+
+## �👨‍💻 Autore
 
 **srossi-eng** - [GitHub](https://github.com/srossi-eng)

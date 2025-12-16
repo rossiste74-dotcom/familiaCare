@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
 import '../models/medicinale.dart';
+import '../models/scheduled_reminder.dart';
 import '../services/database_service.dart';
+import '../services/reminder_service.dart';
 import 'package:intl/intl.dart';
 import 'malattia_detail_screen.dart';
+import 'reminders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -13,9 +16,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final DatabaseService _dbService = DatabaseService();
+  final ReminderService _reminderService = ReminderService();
   List<Persona> _persone = [];
   List<Malattia> _malattie = [];
   List<Medicinale> _medicinali = [];
+  List<ScheduledReminder> _upcomingReminders = [];
   bool _isLoading = true;
 
   @override
@@ -32,11 +37,13 @@ class _HomeScreenState extends State<HomeScreen> {
     List<Persona> persone = await _dbService.getPersone();
     List<Malattia> malattie = await _dbService.getMalattie();
     List<Medicinale> medicinali = await _dbService.getMedicinali();
+    List<ScheduledReminder> reminders = await _reminderService.getUpcomingReminders(limit: 5);
     
     setState(() {
       _persone = persone;
       _malattie = malattie;
       _medicinali = medicinali;
+      _upcomingReminders = reminders;
       _isLoading = false;
     });
   }
@@ -169,6 +176,62 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Barra rapida Reminder
+              if (_upcomingReminders.isNotEmpty)
+                Card(
+                  color: Color(0xFFFF8C42).withOpacity(0.1),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => RemindersScreen()),
+                      );
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.notifications_active, color: Color(0xFFFF8C42), size: 32),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${_upcomingReminders.length} Reminder programmati',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  _upcomingReminders.first.medicineName,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey[700],
+                                  ),
+                                ),
+                                Text(
+                                  'Prossimo: ${DateFormat('HH:mm').format(_upcomingReminders.first.scheduledTime)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFFFF8C42),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, color: Color(0xFF6B3410)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              
+              SizedBox(height: 16),
+              
               // Alert e Priorità
               if (febbreAlta.isNotEmpty || prossimeSomm.isNotEmpty) ...[
                 Text(

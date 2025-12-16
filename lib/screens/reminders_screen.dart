@@ -1,0 +1,446 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import '../models/scheduled_reminder.dart';
+import '../models/malattia.dart';
+import '../services/reminder_service.dart';
+import '../services/database_service.dart';
+import '../widgets/simple_calendar.dart';
+import 'malattia_detail_screen.dart';
+
+class RemindersScreen extends StatefulWidget {
+  const RemindersScreen({Key? key}) : super(key: key);
+
+  @override
+  State<RemindersScreen> createState() => _RemindersScreenState();
+}
+
+class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProviderStateMixin {
+  final ReminderService _reminderService = ReminderService();
+  final DatabaseService _dbService = DatabaseService();
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    initializeDateFormatting('it', null);
+    _tabController = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Reminder e Calendario'),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Color(0xFFFF8C42),
+          indicatorWeight: 3,
+          tabs: const [
+            Tab(text: 'Oggi'),
+            Tab(text: 'Prossimi'),
+            Tab(text: 'Calendario'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildTodayTab(),
+          _buildUpcomingTab(),
+          _buildCalendarTab(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTodayTab() {
+    return FutureBuilder<List<ScheduledReminder>>(
+      future: _reminderService.getTodayReminders(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle_outline, size: 64, color: Colors.grey),
+                SizedBox(height: 16),
+                Text(
+                  'Nessun reminder per oggi',
+                  style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          );
+        }
+
+        List<ScheduledReminder> reminders = snapshot.data!;
+        return RefreshIndicator(
+          onRefresh: () async {
+            setState(() {});
+          },
+          child: ListView.builder(
+            padding: EdgeInsets.all(16),
+            itemCount: reminders.length,
+            itemBuilder: (context, index) {
+              return _buildReminderCard(reminders[index]);
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildUpcomingTab() {
+    return FutureBuilder<List<ScheduledReminder>>(
+      future: _reminderService.getUpcomingReminders(limit: 50),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.event_available, size: 64, color: Colors.grey),
+                SizedBox(height: 16),
+                Text(
+                  'Nessun reminder programmato',
+                  style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          );
+        }
+
+        List<ScheduledReminder> reminders = snapshot.data!;
+        
+        // Raggruppa per giorno
+        Map<String, List<ScheduledReminder>> grouped = {};
+        for (var reminder in reminders) {
+          String dateKey = DateFormat('yyyy-MM-dd').format(reminder.scheduledTime);
+          grouped.putIfAbsent(dateKey, () => []).add(reminder);
+        }
+
+        List<String> sortedDates = grouped.keys.toList()..sort();
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            setState(() {});
+          },
+          child: ListView.builder(
+            padding: EdgeInsets.all(16),
+            itemCount: sortedDates.length,
+            itemBuilder: (context, index) {
+              String dateKey = sortedDates[index];
+              List<ScheduledReminder> dayReminders = grouped[dateKey]!;
+              DateTime date = DateTime.parse(dateKey);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      _formatDateHeader(date),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF6B3410),
+                      ),
+                    ),
+                  ),
+                  ...dayReminders.map((r) => _buildReminderCard(r)),
+                  SizedBox(height: 16),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCalendarTab() {
+    DateTime now = DateTime.now();
+    DateTime startOfMonth = DateTime(now.year, now.month, 1);
+    DateTime endOfMonth = DateTime(now.year, now.month + 1, 0);
+
+    return FutureBuilder<List<CalendarEvent>>(
+      future: _reminderService.getCalendarEvents(
+        startDate: startOfMonth,
+        endDate: endOfMonth,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        List<CalendarEvent> events = snapshot.data ?? [];
+        
+        // Crea mappa eventi per il calendario
+        Map<DateTime, List<Widget>> eventMap = {};
+        for (var event in events) {
+          DateTime dateOnly = DateTime(
+            event.startTime.year,
+            event.startTime.month,
+            event.startTime.day,
+          );
+          
+          eventMap.putIfAbsent(dateOnly, () => []);
+        }
+
+        DateTime selectedDay = now;
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            // Eventi del giorno selezionato
+            DateTime selectedDateOnly = DateTime(
+              selectedDay.year,
+              selectedDay.month,
+              selectedDay.day,
+            );
+            
+            List<CalendarEvent> dayEvents = events.where((e) {
+              DateTime eventDate = DateTime(
+                e.startTime.year,
+                e.startTime.month,
+                e.startTime.day,
+              );
+              return eventDate == selectedDateOnly;
+            }).toList();
+
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  // Calendario
+                  Card(
+                    margin: EdgeInsets.all(16),
+                    child: SimpleCalendar(
+                      initialDate: now,
+                      events: eventMap,
+                      onDaySelected: (day) {
+                        setState(() {
+                          selectedDay = day;
+                        });
+                      },
+                    ),
+                  ),
+                  
+                  // Eventi del giorno selezionato
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Eventi del ${DateFormat('d MMMM', 'it').format(selectedDay)}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF6B3410),
+                          ),
+                        ),
+                        SizedBox(height: 12),
+                        
+                        dayEvents.isEmpty
+                            ? Card(
+                                child: Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Center(
+                                    child: Text(
+                                      'Nessun evento in questo giorno',
+                                      style: TextStyle(color: Colors.grey[600]),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : Column(
+                                children: dayEvents.map((e) => Card(
+                                  margin: EdgeInsets.only(bottom: 8),
+                                  child: ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor: Color(0xFFFF8C42),
+                                      child: Icon(
+                                        Icons.medication,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    title: Text(e.title),
+                                    subtitle: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(DateFormat('HH:mm').format(e.startTime)),
+                                        if (e.description.isNotEmpty)
+                                          Text(
+                                            e.description,
+                                            style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                                          ),
+                                      ],
+                                    ),
+                                    trailing: Icon(Icons.chevron_right),
+                                    onTap: () async {
+                                      if (e.relatedId?.isNotEmpty ?? false) {
+                                        Malattia? malattia = await _dbService.getMalattiaById(e.relatedId!);
+                                        if (malattia != null && mounted) {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => MalattiaDetailScreen(malattia: malattia),
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                                  ),
+                                )).toList(),
+                              ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildReminderCard(ScheduledReminder reminder) {
+    DateTime now = DateTime.now();
+    bool isOverdue = reminder.scheduledTime.isBefore(now) && !reminder.completed;
+    bool isUpcoming = reminder.scheduledTime.difference(now).inMinutes <= 30 && !reminder.completed;
+
+    Color cardColor = reminder.completed
+        ? Colors.white!
+        : isOverdue
+            ? Colors.red[50]!
+            : isUpcoming
+                ? Colors.orange[50]!
+                : Colors.white;
+
+    return Card(
+      color: cardColor,
+      elevation: reminder.completed ? 1 : 2,
+      margin: EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: reminder.completed
+              ? Colors.grey
+              : isOverdue
+                  ? Colors.red
+                  : Color(0xFFFF8C42),
+          child: Icon(
+            reminder.completed
+                ? Icons.check
+                : Icons.medication,
+            color: Colors.white,
+          ),
+        ),
+        title: Text(
+          reminder.medicineName,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            decoration: reminder.completed ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 4),
+            Text(
+              DateFormat('HH:mm').format(reminder.scheduledTime),
+              style: TextStyle(
+                fontSize: 16,
+                color: isOverdue ? Colors.red : Color(0xFF6B3410),
+              ),
+            ),
+            if (reminder.notes?.isNotEmpty ?? false)
+              Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  reminder.notes!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ),
+            if (isOverdue)
+              Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  'In ritardo',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        trailing: reminder.completed
+            ? Icon(Icons.check_circle, color: Colors.green)
+            : IconButton(
+                icon: Icon(Icons.check_circle_outline),
+                color: Color(0xFF6B3410),
+                onPressed: () async {
+                  await _reminderService.completeReminder(reminder.id);
+                  setState(() {});
+                  
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Reminder completato'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                },
+              ),
+        onTap: () async {
+          Malattia? malattia = await _dbService.getMalattiaById(reminder.malattiaId);
+          if (malattia != null && mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MalattiaDetailScreen(malattia: malattia),
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  String _formatDateHeader(DateTime date) {
+    DateTime now = DateTime.now();
+    DateTime today = DateTime(now.year, now.month, now.day);
+    DateTime tomorrow = today.add(Duration(days: 1));
+    DateTime dateOnly = DateTime(date.year, date.month, date.day);
+
+    if (dateOnly == today) {
+      return 'Oggi - ${DateFormat('d MMMM', 'it').format(date)}';
+    } else if (dateOnly == tomorrow) {
+      return 'Domani - ${DateFormat('d MMMM', 'it').format(date)}';
+    } else {
+      return DateFormat('EEEE d MMMM', 'it').format(date);
+    }
+  }
+}

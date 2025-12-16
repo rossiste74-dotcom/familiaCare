@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
@@ -8,6 +9,7 @@ import 'screens/malattia_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/impostazioni_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/reminders_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +35,15 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'FamiliaApp',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: [
+        const Locale('it', 'IT'),
+      ],
+      locale: const Locale('it', 'IT'),
       theme: ThemeData(
         primarySwatch: Colors.orange,
         primaryColor: Color(0xFF6B3410),
@@ -102,6 +113,18 @@ class _MainScreenState extends State<MainScreen> {
       appBar: AppBar(
         title: Text(_titles[_currentIndex]),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.notifications_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => RemindersScreen()),
+              );
+            },
+            tooltip: 'Reminder',
+          ),
+        ],
       ),
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
