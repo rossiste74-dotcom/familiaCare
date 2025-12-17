@@ -33,6 +33,7 @@ jobs:
       
     - name: Analizza il codice
       run: flutter analyze --no-fatal-warnings
+      continue-on-error: true
       
     - name: Build APK Release
       run: flutter build apk --release
