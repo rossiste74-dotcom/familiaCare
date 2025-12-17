@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "339152918828",
+    "project_id": "familiaapp-281d9",
+    "storage_bucket": "familiaapp-281d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:339152918828:android:35c712ff68ea6bd987f489",
+        "android_client_info": {
+          "package_name": "com.familiacare.familia_app_flu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzbdGsV6TbBu7mdOdH91n8VESoanqXR20"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
