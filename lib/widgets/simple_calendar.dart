@@ -8,11 +8,11 @@ class SimpleCalendar extends StatefulWidget {
   final Function(DateTime) onDaySelected;
 
   const SimpleCalendar({
-    Key? key,
+    super.key,
     required this.initialDate,
     required this.events,
     required this.onDaySelected,
-  }) : super(key: key);
+  });
 
   @override
   State<SimpleCalendar> createState() => _SimpleCalendarState();

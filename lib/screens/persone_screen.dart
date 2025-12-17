@@ -1,3 +1,4 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
@@ -6,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'persona_detail_screen.dart';
 
 class PersoneScreen extends StatefulWidget {
+  const PersoneScreen({super.key});
+
   @override
   _PersoneScreenState createState() => _PersoneScreenState();
 }
@@ -200,8 +203,8 @@ class _PersoneScreenState extends State<PersoneScreen> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddPersonaDialog,
-        child: Icon(Icons.add),
-        backgroundColor: Color(0xFFFF8C42),
+        backgroundColor: const Color(0xFFFF8C42),
+        child: const Icon(Icons.add),
       ),
     );
   }

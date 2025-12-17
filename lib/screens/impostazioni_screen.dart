@@ -1,9 +1,12 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'rules_screen.dart';
 
 class ImpostazioniScreen extends StatefulWidget {
+  const ImpostazioniScreen({super.key});
+
   @override
   _ImpostazioniScreenState createState() => _ImpostazioniScreenState();
 }

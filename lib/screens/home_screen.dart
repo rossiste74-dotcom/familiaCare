@@ -1,3 +1,4 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
@@ -10,6 +11,8 @@ import 'malattia_detail_screen.dart';
 import 'reminders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }

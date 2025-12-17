@@ -8,7 +8,6 @@ import 'therapy_parser.dart';
 
 class ReminderService {
   static const String _keyReminders = 'scheduled_reminders';
-  static const String _keyCalendarEvents = 'calendar_events';
   
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   String? get _userId => FirebaseAuth.instance.currentUser?.uid;
@@ -98,7 +97,7 @@ class ReminderService {
 
       // Elimina vecchi reminder
       var oldReminders = await remindersRef
-          .where('scheduledTime', isLessThan: now.subtract(Duration(days: 1)).toIso8601String())
+          .where('scheduledTime', isLessThan: now.subtract(const Duration(days: 1)).toIso8601String())
           .get();
       
       for (var doc in oldReminders.docs) {
@@ -132,13 +131,13 @@ class ReminderService {
         .toList();
 
     // Filtra solo futuri o recenti
-    DateTime threshold = DateTime.now().subtract(Duration(hours: 24));
+    DateTime threshold = DateTime.now().subtract(const Duration(hours: 24));
     return reminders.where((r) => r.scheduledTime.isAfter(threshold)).toList();
   }
 
   Future<List<ScheduledReminder>> _getRemindersFromFirebase() async {
     try {
-      DateTime threshold = DateTime.now().subtract(Duration(hours: 24));
+      DateTime threshold = DateTime.now().subtract(const Duration(hours: 24));
       
       var snapshot = await _firestore
           .collection('users')
@@ -178,7 +177,7 @@ class ReminderService {
     List<ScheduledReminder> all = await getActiveReminders();
     DateTime now = DateTime.now();
     DateTime startOfDay = DateTime(now.year, now.month, now.day);
-    DateTime endOfDay = startOfDay.add(Duration(days: 1));
+    DateTime endOfDay = startOfDay.add(const Duration(days: 1));
 
     return all.where((r) => 
       r.scheduledTime.isAfter(startOfDay) && 

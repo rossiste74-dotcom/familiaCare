@@ -9,7 +9,7 @@ import '../widgets/simple_calendar.dart';
 import 'malattia_detail_screen.dart';
 
 class RemindersScreen extends StatefulWidget {
-  const RemindersScreen({Key? key}) : super(key: key);
+  const RemindersScreen({super.key});
 
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
@@ -328,7 +328,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
     bool isUpcoming = reminder.scheduledTime.difference(now).inMinutes <= 30 && !reminder.completed;
 
     Color cardColor = reminder.completed
-        ? Colors.white!
+        ? Colors.white
         : isOverdue
             ? Colors.red[50]!
             : isUpcoming

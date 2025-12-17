@@ -1,8 +1,11 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/medicinale.dart';
 import '../services/database_service.dart';
 
 class MedicinaliScreen extends StatefulWidget {
+  const MedicinaliScreen({super.key});
+
   @override
   _MedicinaliScreenState createState() => _MedicinaliScreenState();
 }
@@ -171,8 +174,8 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddMedicinaleDialog,
-        child: Icon(Icons.add),
-        backgroundColor: Color(0xFFFF8C42),
+        backgroundColor: const Color(0xFFFF8C42),
+        child: const Icon(Icons.add),
       ),
     );
   }

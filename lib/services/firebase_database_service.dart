@@ -23,6 +23,7 @@ class FirebaseDatabaseService extends DatabaseService {
     _firestore.collection('users').doc(_userId).collection('malattie');
 
   // Persone
+  @override
   Future<int> insertPersona(Persona persona) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -35,6 +36,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return docRef.id.hashCode;
   }
 
+  @override
   Future<List<Persona>> getPersone() async {
     if (_userId == null) return [];
     
@@ -49,6 +51,7 @@ class FirebaseDatabaseService extends DatabaseService {
     }).toList();
   }
 
+  @override
   Future<int> deletePersona(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -63,6 +66,7 @@ class FirebaseDatabaseService extends DatabaseService {
   }
 
   // Medicinali
+  @override
   Future<int> insertMedicinale(Medicinale medicinale) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -76,6 +80,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return docRef.id.hashCode;
   }
 
+  @override
   Future<List<Medicinale>> getMedicinali() async {
     if (_userId == null) return [];
     
@@ -91,6 +96,7 @@ class FirebaseDatabaseService extends DatabaseService {
     }).toList();
   }
 
+  @override
   Future<int> deleteMedicinale(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -104,6 +110,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return 1;
   }
 
+  @override
   Future<int> updateMedicinale(Medicinale medicinale) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -122,6 +129,7 @@ class FirebaseDatabaseService extends DatabaseService {
   }
 
   // Malattie
+  @override
   Future<int> insertMalattia(Malattia malattia) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -140,6 +148,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return docRef.id.hashCode;
   }
 
+  @override
   Future<List<Malattia>> getMalattie() async {
     if (_userId == null) return [];
     
@@ -168,6 +177,7 @@ class FirebaseDatabaseService extends DatabaseService {
     }).toList();
   }
 
+  @override
   Future<int> deleteMalattia(int id) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -181,6 +191,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return 1;
   }
 
+  @override
   Future<int> updateMalattia(Malattia malattia) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -204,6 +215,7 @@ class FirebaseDatabaseService extends DatabaseService {
   }
 
   // Misurazioni Febbre
+  @override
   Future<int> insertMisurazioneFebbre(MisurazioneFebbre misurazione) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -230,6 +242,7 @@ class FirebaseDatabaseService extends DatabaseService {
     throw Exception('Malattia non trovata');
   }
 
+  @override
   Future<List<MisurazioneFebbre>> getMisurazioniByMalattia(int malattiaId) async {
     if (_userId == null) return [];
     
@@ -245,6 +258,7 @@ class FirebaseDatabaseService extends DatabaseService {
   }
 
   // Somministrazioni Medicina
+  @override
   Future<int> insertSomministrazione(SomministrazioneMedicina somministrazione) async {
     if (_userId == null) throw Exception('Utente non autenticato');
     
@@ -271,6 +285,7 @@ class FirebaseDatabaseService extends DatabaseService {
     throw Exception('Malattia non trovata');
   }
 
+  @override
   Future<List<SomministrazioneMedicina>> getSomministrazioniByMalattia(int malattiaId) async {
     if (_userId == null) return [];
     

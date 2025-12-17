@@ -3,7 +3,7 @@ import '../models/therapy_rule.dart';
 import '../services/rules_service.dart';
 
 class RulesScreen extends StatefulWidget {
-  const RulesScreen({Key? key}) : super(key: key);
+  const RulesScreen({super.key});
 
   @override
   State<RulesScreen> createState() => _RulesScreenState();

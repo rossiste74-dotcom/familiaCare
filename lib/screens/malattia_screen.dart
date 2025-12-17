@@ -1,3 +1,4 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/malattia.dart';
 import '../models/persona.dart';
@@ -8,6 +9,8 @@ import 'malattia_detail_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 class MalattiaScreen extends StatefulWidget {
+  const MalattiaScreen({super.key});
+
   @override
   _MalattiaScreenState createState() => _MalattiaScreenState();
 }
@@ -381,15 +384,15 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                 final malattia = _malattie[index];
                 String nomePersona = _getPersonaNome(malattia.personaId);
                 return Card(
-                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     leading: CircleAvatar(
+                      backgroundColor: const Color(0xFFFF8C42),
                       child: Text(nomePersona.isNotEmpty ? nomePersona[0].toUpperCase() : '?'),
-                      backgroundColor: Color(0xFFFF8C42),
                     ),
                     title: Row(
                       children: [
-                        Expanded(child: Text(malattia.nome, style: TextStyle(fontWeight: FontWeight.bold))),
+                        Expanded(child: Text(malattia.nome, style: const TextStyle(fontWeight: FontWeight.bold))),
                         Text(nomePersona, style: TextStyle(fontSize: 14, color: Colors.grey[900])),
                       ],
                     ),
@@ -430,8 +433,8 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddMalattiaDialog,
-        child: Icon(Icons.add),
-        backgroundColor: Color(0xFFFF8C42),
+        backgroundColor: const Color(0xFFFF8C42),
+        child: const Icon(Icons.add),
       ),
     );
   }

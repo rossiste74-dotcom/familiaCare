@@ -1,3 +1,4 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/malattia.dart';
 import '../models/medicinale.dart';
@@ -11,7 +12,7 @@ import 'package:fl_chart/fl_chart.dart';
 class MalattiaDetailScreen extends StatefulWidget {
   final Malattia malattia;
 
-  MalattiaDetailScreen({required this.malattia});
+  const MalattiaDetailScreen({super.key, required this.malattia});
 
   @override
   _MalattiaDetailScreenState createState() => _MalattiaDetailScreenState();
@@ -379,8 +380,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
             ElevatedButton(
               onPressed: () async {
                 if (valoreController.text.isNotEmpty) {
-                  String dataOra = DateFormat('dd/MM/yyyy').format(selectedDate) + 
-                    ' ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
+                  String dataOra = '${DateFormat('dd/MM/yyyy').format(selectedDate)} ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
                   
                   await _dbService.insertMisurazioneFebbre(MisurazioneFebbre(
                     malattiaId: widget.malattia.id!,
@@ -477,8 +477,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
             ElevatedButton(
               onPressed: () async {
                 if (selectedMedicinale != null) {
-                  String dataOra = DateFormat('dd/MM/yyyy').format(selectedDate) + 
-                    ' ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
+                  String dataOra = '${DateFormat('dd/MM/yyyy').format(selectedDate)} ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
                   
                   await _dbService.insertSomministrazione(SomministrazioneMedicina(
                     malattiaId: widget.malattia.id!,
@@ -770,14 +769,14 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                                           ],
                                           // Suggerimenti
                                           ...analysis.suggestions.map((s) => Padding(
-                                        padding: EdgeInsets.symmetric(vertical: 2),
+                                        padding: const EdgeInsets.symmetric(vertical: 2),
                                         child: Text(s, style: TextStyle(fontSize: 13, color: Colors.green[700])),
-                                      )).toList(),
+                                      )),
                                       // Warnings
                                       ...analysis.warnings.map((w) => Padding(
-                                        padding: EdgeInsets.symmetric(vertical: 2),
+                                        padding: const EdgeInsets.symmetric(vertical: 2),
                                         child: Text(w, style: TextStyle(fontSize: 13, color: Colors.orange[800], fontWeight: FontWeight.w500)),
-                                      )).toList(),
+                                      )),
                                     ],
                                   ),
                                 ),

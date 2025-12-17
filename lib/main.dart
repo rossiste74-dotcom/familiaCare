@@ -26,33 +26,35 @@ void main() async {
     print('Assicurati di aver eseguito "flutterfire configure"');
   }
   
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'FamiliaApp',
       debugShowCheckedModeBanner: false,
-      localizationsDelegates: [
+      localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: [
-        const Locale('it', 'IT'),
+      supportedLocales: const [
+        Locale('it', 'IT'),
       ],
       locale: const Locale('it', 'IT'),
       theme: ThemeData(
         primarySwatch: Colors.orange,
-        primaryColor: Color(0xFF6B3410),
+        primaryColor: const Color(0xFF6B3410),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Color(0xFF6B3410),
-          secondary: Color(0xFFFF8C42),
+          seedColor: const Color(0xFF6B3410),
+          secondary: const Color(0xFFFF8C42),
         ),
-        scaffoldBackgroundColor: Color(0xFFFFF8F0),
-        appBarTheme: AppBarTheme(
+        scaffoldBackgroundColor: const Color(0xFFFFF8F0),
+        appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF6B3410),
           foregroundColor: Colors.white,
           elevation: 0,
@@ -63,7 +65,7 @@ class MyApp extends StatelessWidget {
         builder: (context, snapshot) {
           // Mostra loading durante il controllo autenticazione
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Scaffold(
+            return const Scaffold(
               body: Center(
                 child: CircularProgressIndicator(),
               ),
@@ -72,11 +74,11 @@ class MyApp extends StatelessWidget {
           
           // Se l'utente è loggato, mostra la schermata principale
           if (snapshot.hasData) {
-            return MainScreen();
+            return const MainScreen();
           }
           
           // Altrimenti mostra la schermata di login
-          return LoginScreen();
+          return const LoginScreen();
         },
       ),
     );
@@ -84,6 +86,8 @@ class MyApp extends StatelessWidget {
 }
 
 class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
   @override
   _MainScreenState createState() => _MainScreenState();
 }
@@ -91,7 +95,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
+  final List<Widget> _screens = const [
     HomeScreen(),
     PersoneScreen(),
     MedicinaliScreen(),
@@ -115,11 +119,11 @@ class _MainScreenState extends State<MainScreen> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.notifications_outlined),
+            icon: const Icon(Icons.notifications_outlined),
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => RemindersScreen()),
+                MaterialPageRoute(builder: (context) => const RemindersScreen()),
               );
             },
             tooltip: 'Reminder',
@@ -134,9 +138,9 @@ class _MainScreenState extends State<MainScreen> {
             _currentIndex = index;
           });
         },
-        selectedItemColor: Color(0xFF6B3410),
-        unselectedItemColor: Color(0xFF90A4AE),
-        items: [
+        selectedItemColor: const Color(0xFF6B3410),
+        unselectedItemColor: const Color(0xFF90A4AE),
+        items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: 'Home',

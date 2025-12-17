@@ -29,8 +29,6 @@ class DatabaseService {
   static const String _keyPersone = 'persone';
   static const String _keyMedicinali = 'medicinali';
   static const String _keyMalattie = 'malattie';
-  static const String _keyMisurazioni = 'misurazioni';
-  static const String _keySomministrazioni = 'somministrazioni';
 
   // Persone
   Future<int> insertPersona(Persona persona) async {

@@ -1,3 +1,4 @@
+// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
@@ -8,7 +9,7 @@ import 'package:intl/intl.dart';
 class PersonaDetailScreen extends StatefulWidget {
   final Persona persona;
 
-  PersonaDetailScreen({required this.persona});
+  const PersonaDetailScreen({super.key, required this.persona});
 
   @override
   _PersonaDetailScreenState createState() => _PersonaDetailScreenState();
@@ -166,10 +167,10 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
               _malattie.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Center(
                           child: Column(
-                            children: [
+                            children: const [
                               Icon(Icons.health_and_safety, size: 48, color: Colors.grey),
                               SizedBox(height: 8),
                               Text(
