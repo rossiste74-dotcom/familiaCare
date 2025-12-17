@@ -1,0 +1,65 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # Permette di avviare manualmente il build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout del codice
+      uses: actions/checkout@v4
+      
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'zulu'
+        java-version: '17'
+        
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.5'
+        channel: 'stable'
+        cache: true
+        
+    - name: Installa dipendenze
+      run: flutter pub get
+      
+    - name: Analizza il codice
+      run: flutter analyze
+      
+    - name: Build APK Release
+      run: flutter build apk --release
+      
+    - name: Build APK Split per architettura
+      run: flutter build apk --split-per-abi --release
+      
+    - name: Carica APK universale
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-release
+        path: build/app/outputs/flutter-apk/app-release.apk
+        
+    - name: Carica APK arm64-v8a
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-arm64-v8a-release
+        path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+        
+    - name: Carica APK armeabi-v7a
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-armeabi-v7a-release
+        path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+        
+    - name: Carica APK x86_64
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-x86_64-release
+        path: build/app/outputs/flutter-apk/app-x86_64-release.apk
