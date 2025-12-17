@@ -295,7 +295,8 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                                     onTap: () async {
                                       if (e.relatedId?.isNotEmpty ?? false) {
                                         Malattia? malattia = await _dbService.getMalattiaById(e.relatedId!);
-                                        if (malattia != null && mounted) {
+                                        if (malattia != null) {
+                                          if (!mounted) return;
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
@@ -404,6 +405,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                 onPressed: () async {
                   await _reminderService.completeReminder(reminder.id);
                   setState(() {});
+                  if (!mounted) return;
                   
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -415,7 +417,8 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
               ),
         onTap: () async {
           Malattia? malattia = await _dbService.getMalattiaById(reminder.malattiaId);
-          if (malattia != null && mounted) {
+          if (malattia != null) {
+            if (!mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute(

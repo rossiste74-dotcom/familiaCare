@@ -85,6 +85,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
       
       // Poi elimina la persona
       await _dbService.deletePersona(persona.id!);
+      if (!mounted) return;
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -195,6 +196,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
                           builder: (context) => PersonaDetailScreen(persona: persona),
                         ),
                       );
+                      if (!mounted) return;
                       _loadPersone();
                     },
                   ),

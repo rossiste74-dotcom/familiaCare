@@ -332,7 +332,7 @@ class _RulesScreenState extends State<RulesScreen> {
                   await _rulesService.saveRule(newRule);
                   Navigator.pop(context);
                   _loadRules();
-                  
+                  if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('✅ Regola salvata'),
@@ -365,7 +365,7 @@ class _RulesScreenState extends State<RulesScreen> {
               await _rulesService.deleteRule(rule.id);
               Navigator.pop(context);
               _loadRules();
-              
+              if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('🗑️ Regola eliminata'),
@@ -401,7 +401,7 @@ class _RulesScreenState extends State<RulesScreen> {
               await _rulesService.resetToDefaults();
               Navigator.pop(context);
               _loadRules();
-              
+              if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('✅ Regole ripristinate'),

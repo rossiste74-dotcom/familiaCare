@@ -41,6 +41,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
   Future<void> _deleteMalattia(Malattia malattia) async {
     String nomePersona = _getPersonaNome(malattia.personaId);
     
+    if (!mounted) return;
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -86,7 +87,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
 
     if (confirm == true) {
       await _dbService.deleteMalattia(malattia.id!);
-      
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${malattia.nome} eliminata con successo'),

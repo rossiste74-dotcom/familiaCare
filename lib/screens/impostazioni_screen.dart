@@ -84,6 +84,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
               final email = emailController.text.trim();
               if (email.isNotEmpty && email.contains('@')) {
                 await _aggiungiUtente(email);
+                if (!mounted) return;
                 Navigator.pop(context);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -107,13 +108,13 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
           await _firestore.collection('users').doc(userId).set({
             'utentiCondivisi': _utentiCondivisi,
           }, SetOptions(merge: true));
-          
+          if (!mounted) return;
           setState(() {});
-          
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Utente aggiunto con successo')),
           );
         } else {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Utente già presente nella lista')),
           );
@@ -136,12 +137,13 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
         }, SetOptions(merge: true));
         
         setState(() {});
-        
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Utente rimosso')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Errore: $e')),
       );
@@ -217,6 +219,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                 subtitle: Text('Gestisci regole di analisi automatica'),
                 trailing: Icon(Icons.chevron_right),
                 onTap: () {
+                  if (!mounted) return;
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => RulesScreen()),
@@ -269,8 +272,8 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                       return Card(
                         child: ListTile(
                           leading: const CircleAvatar(
-                            child: Icon(Icons.person, color: Colors.white),
                             backgroundColor: Colors.green,
+                            child: Icon(Icons.person, color: Colors.white),
                           ),
                           title: Text(email),
                           trailing: IconButton(

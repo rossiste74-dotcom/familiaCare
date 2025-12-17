@@ -37,7 +37,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     List<MisurazioneFebbre> misurazioni = await _dbService.getMisurazioniByMalattia(_malattiaCorrente.id!);
     List<SomministrazioneMedicina> somministrazioni = await _dbService.getSomministrazioniByMalattia(_malattiaCorrente.id!);
     List<Medicinale> medicinali = await _dbService.getMedicinali();
-    
+    if (!mounted) return;
     setState(() {
       _misurazioni = misurazioni;
       _somministrazioni = somministrazioni;
@@ -67,6 +67,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     );
 
     if (selectedDate != null) {
+      if (!mounted) return;
       bool? confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -98,6 +99,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
         setState(() {
           _malattiaCorrente = updatedMalattia;
         });
+          if (!mounted) return;
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -112,6 +114,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   Future<void> _showAddDescrizioneDialog() async {
     final TextEditingController testoController = TextEditingController();
 
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -135,6 +138,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                   data: DateTime.now(),
                 ));
                 await _dbService.updateMalattia(widget.malattia);
+                if (!mounted) return;
                 Navigator.pop(context);
                 setState(() {});
               }
@@ -169,18 +173,19 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                     maxLines: 3,
                     autofocus: true,
                     onChanged: (text) async {
-                      if (text.isNotEmpty) {
-                        // Estrai il nome del medicinale (prima parola)
-                        String medicineName = text.trim().split(' ').first;
-                        final analysis = await TherapyParser.parseTherapy(text, medicineName: medicineName);
-                        setDialogState(() {
-                          currentAnalysis = analysis;
-                        });
-                      } else {
-                        setDialogState(() {
-                          currentAnalysis = null;
-                        });
-                      }
+                        if (text.isNotEmpty) {
+                          // Estrai il nome del medicinale (prima parola)
+                          String medicineName = text.trim().split(' ').first;
+                          final analysis = await TherapyParser.parseTherapy(text, medicineName: medicineName);
+                          if (!mounted) return;
+                          setDialogState(() {
+                            currentAnalysis = analysis;
+                          });
+                        } else {
+                          setDialogState(() {
+                            currentAnalysis = null;
+                          });
+                        }
                     },
                   ),
                   SizedBox(height: 16),
@@ -276,15 +281,16 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                           terapiaText: testoController.text,
                           medicineName: medicineName,
                         );
-                        
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('✅ Terapia salvata e reminder programmati'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
+                              SnackBar(
+                                content: Text('✅ Terapia salvata e reminder programmati'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
                       } catch (e) {
                         print('Errore creazione reminder: $e');
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('⚠️ Terapia salvata ma errore nei reminder'),
@@ -297,6 +303,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                       if (currentAnalysis != null) {
                         print('📋 ParsedInfo: ${currentAnalysis!.parsedInfo.map((p) => '${p.key}=${p.value}').join(', ')}');
                       }
+                      if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('✅ Terapia salvata'),
@@ -387,7 +394,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                     ora: dataOra,
                     valore: double.parse(valoreController.text),
                   ));
-                  
+                  if (!mounted) return;
                   Navigator.pop(context);
                   _loadData();
                 }
@@ -484,7 +491,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                     ora: dataOra,
                     medicinaleId: selectedMedicinale!.id!,
                   ));
-                  
+                  if (!mounted) return;
                   Navigator.pop(context);
                   _loadData();
                 }

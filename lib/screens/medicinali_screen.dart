@@ -28,6 +28,7 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
   }
 
   Future<void> _deleteMedicinale(Medicinale medicinale) async {
+    if (!mounted) return;
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -62,6 +63,7 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
 
     if (confirm == true) {
       await _dbService.deleteMedicinale(medicinale.id!);
+      if (!mounted) return;
       
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
