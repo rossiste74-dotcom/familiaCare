@@ -93,7 +93,7 @@ class TherapyParser {
               if (rule.customMessage != null) {
                 suggestions.add(rule.customMessage!);
               } else {
-                suggestions.add('💡 Assumere ${timing}');
+                suggestions.add('💡 Assumere $timing');
               }
               break;
 

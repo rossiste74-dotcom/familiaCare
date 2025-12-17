@@ -377,7 +377,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _malattie.isEmpty
-          ? Center(child: Text('Nessuna malattia inserita'))
+          ? const Center(child: Text('Nessuna malattia inserita'))
           : ListView.builder(
               itemCount: _malattie.length,
               itemBuilder: (context, index) {
@@ -401,10 +401,10 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                       children: [
                         Text('Inizio: ${malattia.dataInizio}'),
                         Text('Fine: ${malattia.dataFine ?? "In corso"}'),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         _buildTendenzaFebbre(malattia),
                         _buildMiniGraficoFebbre(malattia),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         _buildUltimoMedicinale(malattia),
                       ],
                     ),
@@ -415,7 +415,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                           icon: Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _deleteMalattia(malattia),
                         ),
-                        Icon(Icons.arrow_forward_ios),
+                        const Icon(Icons.arrow_forward_ios),
                       ],
                     ),
                     onTap: () async {

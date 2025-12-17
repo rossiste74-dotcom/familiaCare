@@ -100,7 +100,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
         });
         
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('✅ Malattia terminata'),
             backgroundColor: Colors.green,
           ),
@@ -115,17 +115,17 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Aggiungi Sintomi'),
+        title: const Text('Aggiungi Sintomi'),
         content: TextField(
           controller: testoController,
-          decoration: InputDecoration(labelText: 'Descrizione sintomi'),
+          decoration: const InputDecoration(labelText: 'Descrizione sintomi'),
           maxLines: 3,
           autofocus: true,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Annulla'),
+            child: const Text('Annulla'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -162,7 +162,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                 children: [
                   TextField(
                     controller: testoController,
-                    decoration: InputDecoration(
+                  decoration: const InputDecoration(
                       labelText: 'Descrizione terapia',
                       hintText: 'es. Tachipirina 500mg ogni 6 ore per 3 giorni',
                     ),
@@ -190,20 +190,20 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                        currentAnalysis!.suggestions.isNotEmpty ||
                        currentAnalysis!.warnings.isNotEmpty))
                     Container(
-                      padding: EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Color(0xFFFFF8F0),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Color(0xFFFF8C42).withOpacity(0.3)),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8F0),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFF8C42).withOpacity(0.3)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             '📋 Analisi automatica:',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                          SizedBox(height: 8),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
                           if (currentAnalysis!.parsedInfo.isNotEmpty)
                             Wrap(
                               spacing: 6,
@@ -214,21 +214,21 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                                     '${info.key}: ${info.value}${info.unit ?? ''}',
                                     style: TextStyle(fontSize: 11),
                                   ),
-                                  backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
+                                backgroundColor: const Color(0xFFFF8C42).withOpacity(0.2),
                                   padding: EdgeInsets.zero,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 );
                               }).toList(),
                             ),
                           if (currentAnalysis!.suggestions.isNotEmpty) ...[
-                            SizedBox(height: 8),
+                          const SizedBox(height: 8),
                             ...currentAnalysis!.suggestions.map((s) => 
-                              Text(s, style: TextStyle(fontSize: 12, color: Colors.green[700]))),
+                            Text(s, style: TextStyle(fontSize: 12, color: Colors.green[700]))),
                           ],
                           if (currentAnalysis!.warnings.isNotEmpty) ...[
-                            SizedBox(height: 8),
+                          const SizedBox(height: 8),
                             ...currentAnalysis!.warnings.map((w) => 
-                              Text(w, style: TextStyle(fontSize: 12, color: Colors.orange[800], fontWeight: FontWeight.w500))),
+                            Text(w, style: TextStyle(fontSize: 12, color: Colors.orange[800], fontWeight: FontWeight.w500))),
                           ],
                         ],
                       ),
@@ -635,25 +635,25 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Card(
                 child: Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Informazioni', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                          if (widget.malattia.dataFine == null)
-                            ElevatedButton.icon(
-                              onPressed: _terminaMalattia,
-                              icon: Icon(Icons.check_circle),
-                              label: Text('Termina'),
+                            Text('Informazioni', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                            if (widget.malattia.dataFine == null)
+                              ElevatedButton.icon(
+                                onPressed: _terminaMalattia,
+                                icon: const Icon(Icons.check_circle),
+                                label: const Text('Termina'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.green,
                                 foregroundColor: Colors.white,
@@ -665,10 +665,10 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                       Text('Data inizio: ${widget.malattia.dataInizio}'),
                       Row(
                         children: [
-                          Text('Data fine: '),
+                            const Text('Data fine: '),
                           Text(
                             widget.malattia.dataFine ?? "In corso",
-                            style: TextStyle(
+                              style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: widget.malattia.dataFine == null ? Colors.orange : Colors.green,
                             ),
@@ -679,7 +679,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -693,8 +693,8 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               widget.malattia.descrizioni.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Nessun sintomo annotato'),
+                        padding: const EdgeInsets.all(16),
+                        child: const Text('Nessun sintomo annotato'),
                       ),
                     )
                   : Column(
@@ -710,7 +710,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Terapie', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Terapie', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
                     icon: Icon(Icons.add_circle, color: Colors.purple),
                     onPressed: () => _showAddTerapiaDialog(),
@@ -720,8 +720,8 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               widget.malattia.terapie.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Nessuna terapia annotata'),
+                        padding: const EdgeInsets.all(16),
+                        child: const Text('Nessuna terapia annotata'),
                       ),
                     )
                   : Column(
@@ -735,7 +735,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                               child: Column(
                                 children: [
                                   ListTile(
-                                    leading: Icon(Icons.medical_services, color: Color(0xFF6B3410)),
+                                    leading: const Icon(Icons.medical_services, color: Color(0xFF6B3410)),
                                     title: Text(t.testo),
                                     subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(t.data)),
                                   ),
@@ -745,11 +745,11 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                                        analysis.suggestions.isNotEmpty || 
                                        analysis.warnings.isNotEmpty))
                                     Container(
-                                      padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Divider(),
+                                          const Divider(),
                                           // Info estratte
                                           if (analysis.parsedInfo.isNotEmpty) ...[
                                             Wrap(
@@ -759,13 +759,13 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                                                 return Chip(
                                                   label: Text(
                                                     '${info.key}: ${info.value}${info.unit ?? ''}',
-                                                    style: TextStyle(fontSize: 12),
+                                                    style: const TextStyle(fontSize: 12),
                                                   ),
                                                   backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
                                                 );
                                               }).toList(),
                                             ),
-                                            SizedBox(height: 8),
+                                              const SizedBox(height: 8),
                                           ],
                                           // Suggerimenti
                                           ...analysis.suggestions.map((s) => Padding(
@@ -787,27 +787,27 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                         );
                       }).toList(),
                     ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               if (_misurazioni.isNotEmpty) ...[
                 Card(
                   child: Padding(
-                    padding: EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Andamento Febbre', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 8),
+                        Text('Andamento Febbre', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
                         _buildGraficoFebbre(),
                       ],
                     ),
                   ),
                 ),
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
               ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Misurazioni Febbre', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Misurazioni Febbre', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
                     icon: Icon(Icons.add_circle, color:  Color(0xFFFF8C42)),
                     onPressed: _showAddMisurazioneDialog,
@@ -817,15 +817,15 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               _misurazioni.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Nessuna misurazione inserita'),
+                        padding: const EdgeInsets.all(16),
+                        child: const Text('Nessuna misurazione inserita'),
                       ),
                     )
                   : Column(
                       children: _misurazioni.map((m) => Card(
                         child: ListTile(
                           leading: Icon(Icons.thermostat, color: m.valore > 37.5 ? Colors.red : Colors.green),
-                          title: Text('${m.valore}°C', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                          title: Text('${m.valore}°C', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                           subtitle: Text(m.ora),
                         ),
                       )).toList(),
@@ -834,7 +834,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Somministrazioni', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Somministrazioni', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
                     icon: Icon(Icons.add_circle, color:  Color(0xFF6B3410)),
                     onPressed: _showAddSomministrazioneDialog,
@@ -844,8 +844,8 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
               _somministrazioni.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Nessuna somministrazione inserita'),
+                        padding: const EdgeInsets.all(16),
+                        child: const Text('Nessuna somministrazione inserita'),
                       ),
                     )
                   : Column(
@@ -857,11 +857,11 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(s.ora),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Icon(Icons.timer, size: 14, color: Colors.grey),
-                                  SizedBox(width: 4),
+                                  const Icon(Icons.timer, size: 14, color: Colors.grey),
+                                  const SizedBox(width: 4),
                                   Text(
                                     _getOreProssimaAssunzione(s),
                                     style: TextStyle(

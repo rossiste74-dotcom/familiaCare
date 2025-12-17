@@ -91,13 +91,13 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Card(
                 child: Padding(
-                  padding: EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -105,34 +105,34 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                         children: [
                           CircleAvatar(
                             radius: 40,
-                            backgroundColor:  Color(0xFFFF8C42),
+                            backgroundColor:  const Color(0xFFFF8C42),
                             child: Text(
                               widget.persona.nome[0].toUpperCase(),
-                              style: TextStyle(fontSize: 32, color: Colors.white),
+                              style: const TextStyle(fontSize: 32, color: Colors.white),
                             ),
                           ),
-                          SizedBox(width: 16),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   widget.persona.nome,
-                                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Icon(Icons.cake, size: 16, color: Colors.grey),
-                                    SizedBox(width: 4),
+                                    const Icon(Icons.cake, size: 16, color: Colors.grey),
+                                    const SizedBox(width: 4),
                                     Text(widget.persona.dataNascita),
                                   ],
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    Icon(Icons.timeline, size: 16, color: Colors.grey),
-                                    SizedBox(width: 4),
+                                    const Icon(Icons.timeline, size: 16, color: Colors.grey),
+                                    const SizedBox(width: 4),
                                     Text(_calcolaEta()),
                                   ],
                                 ),
@@ -145,25 +145,25 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Storico Malattie', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Storico Malattie', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color:  Color(0xFFFF8C42).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '${_malattie.length} malattie',
-                      style: TextStyle(color:  Color(0xFFFF8C42), fontWeight: FontWeight.bold),
+                      style: const TextStyle(color:  Color(0xFFFF8C42), fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               _malattie.isEmpty
                   ? Card(
                       child: Padding(
@@ -184,7 +184,7 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                     )
                   : Column(
                       children: _malattie.map((malattia) => Card(
-                        margin: EdgeInsets.only(bottom: 8),
+                        margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: malattia.dataFine == null ? Colors.orange : Colors.green,
@@ -195,7 +195,7 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                           ),
                           title: Text(
                             malattia.nome,
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,24 +204,24 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                               if (malattia.dataFine != null)
                                 Text('Fine: ${malattia.dataFine}')
                               else
-                                Text('In corso', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
-                              SizedBox(height: 4),
+                                Text('In corso', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Icon(Icons.thermostat, size: 14, color:  Color(0xFFFF8C42)),
-                                  SizedBox(width: 4),
-                                  Text('${malattia.misurazioni.length}', style: TextStyle(fontSize: 11)),
-                                  SizedBox(width: 12),
-                                  Icon(Icons.medication, size: 14, color:  Color(0xFF6B3410)),
-                                  SizedBox(width: 4),
-                                  Text('${malattia.somministrazioni.length}', style: TextStyle(fontSize: 11)),
-                                  SizedBox(width: 12),
+                                  const Icon(Icons.thermostat, size: 14, color:  Color(0xFFFF8C42)),
+                                  const SizedBox(width: 4),
+                                  Text('${malattia.misurazioni.length}', style: const TextStyle(fontSize: 11)),
+                                  const SizedBox(width: 12),
+                                  const Icon(Icons.medication, size: 14, color:  Color(0xFF6B3410)),
+                                  const SizedBox(width: 4),
+                                  Text('${malattia.somministrazioni.length}', style: const TextStyle(fontSize: 11)),
+                                  const SizedBox(width: 12),
                                   _buildTendenzaFebbre(malattia),
                                 ],
                               ),
                             ],
                           ),
-                          trailing: Icon(Icons.arrow_forward_ios, size: 16),
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                           onTap: () async {
                             await Navigator.push(
                               context,

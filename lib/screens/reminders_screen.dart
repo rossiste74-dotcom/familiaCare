@@ -42,7 +42,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
           controller: _tabController,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Color(0xFFFF8C42),
+          indicatorColor: const Color(0xFFFF8C42),
           indicatorWeight: 3,
           tabs: const [
             Tab(text: 'Oggi'),
@@ -75,8 +75,8 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.check_circle_outline, size: 64, color: Colors.grey),
-                SizedBox(height: 16),
+                const Icon(Icons.check_circle_outline, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
                 Text(
                   'Nessun reminder per oggi',
                   style: TextStyle(fontSize: 18, color: Colors.grey[600]),
@@ -116,8 +116,8 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.event_available, size: 64, color: Colors.grey),
-                SizedBox(height: 16),
+                const Icon(Icons.event_available, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
                 Text(
                   'Nessun reminder programmato',
                   style: TextStyle(fontSize: 18, color: Colors.grey[600]),
@@ -154,7 +154,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       _formatDateHeader(date),
                       style: TextStyle(
@@ -165,7 +165,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                     ),
                   ),
                   ...dayReminders.map((r) => _buildReminderCard(r)),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                 ],
               );
             },
@@ -256,11 +256,10 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                           ),
                         ),
                         SizedBox(height: 12),
-                        
                         dayEvents.isEmpty
                             ? Card(
                                 child: Padding(
-                                  padding: EdgeInsets.all(24),
+                                  padding: const EdgeInsets.all(24),
                                   child: Center(
                                     child: Text(
                                       'Nessun evento in questo giorno',
@@ -271,7 +270,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                               )
                             : Column(
                                 children: dayEvents.map((e) => Card(
-                                  margin: EdgeInsets.only(bottom: 8),
+                                  margin: const EdgeInsets.only(bottom: 8),
                                   child: ListTile(
                                     leading: CircleAvatar(
                                       backgroundColor: Color(0xFFFF8C42),
@@ -338,14 +337,14 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
     return Card(
       color: cardColor,
       elevation: reminder.completed ? 1 : 2,
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: reminder.completed
               ? Colors.grey
               : isOverdue
                   ? Colors.red
-                  : Color(0xFFFF8C42),
+                  : const Color(0xFFFF8C42),
           child: Icon(
             reminder.completed
                 ? Icons.check
@@ -363,7 +362,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
               DateFormat('HH:mm').format(reminder.scheduledTime),
               style: TextStyle(
@@ -373,7 +372,7 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
             ),
             if (reminder.notes?.isNotEmpty ?? false)
               Padding(
-                padding: EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   reminder.notes!,
                   style: TextStyle(
@@ -385,10 +384,10 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
               ),
             if (isOverdue)
               Padding(
-                padding: EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   'In ritardo',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Colors.red,
@@ -398,16 +397,16 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
           ],
         ),
         trailing: reminder.completed
-            ? Icon(Icons.check_circle, color: Colors.green)
+            ? const Icon(Icons.check_circle, color: Colors.green)
             : IconButton(
-                icon: Icon(Icons.check_circle_outline),
-                color: Color(0xFF6B3410),
+                icon: const Icon(Icons.check_circle_outline),
+                color: const Color(0xFF6B3410),
                 onPressed: () async {
                   await _reminderService.completeReminder(reminder.id);
                   setState(() {});
                   
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
+                    const SnackBar(
                       content: Text('Reminder completato'),
                       backgroundColor: Colors.green,
                     ),

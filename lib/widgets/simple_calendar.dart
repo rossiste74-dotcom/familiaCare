@@ -78,8 +78,8 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
       children: [
         // Header con navigazione mese
         Container(
-          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-          decoration: BoxDecoration(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: const BoxDecoration(
             color: Color(0xFF6B3410),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(12),
@@ -90,7 +90,7 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: Icon(Icons.chevron_left, color: Colors.white),
+                icon: const Icon(Icons.chevron_left, color: Colors.white),
                 onPressed: _previousMonth,
               ),
               Text(
@@ -102,7 +102,7 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.chevron_right, color: Colors.white),
+                icon: const Icon(Icons.chevron_right, color: Colors.white),
                 onPressed: _nextMonth,
               ),
             ],
@@ -112,7 +112,7 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
         // Giorni della settimana
         Container(
           color: Color(0xFFFFF8F0),
-          padding: EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((day) {
               return Expanded(
@@ -136,8 +136,8 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
           color: Colors.white,
           child: GridView.builder(
             shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
               childAspectRatio: 1.0,
             ),
@@ -147,7 +147,7 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
               
               // Placeholder per giorni vuoti
               if (day.year == 0) {
-                return SizedBox.shrink();
+                return const SizedBox.shrink();
               }
               
               bool isToday = _isSameDay(day, DateTime.now());
@@ -162,7 +162,7 @@ class _SimpleCalendarState extends State<SimpleCalendar> {
                   widget.onDaySelected(day);
                 },
                 child: Container(
-                  margin: EdgeInsets.all(4),
+                  margin: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Color(0xFFFF8C42)

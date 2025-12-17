@@ -139,15 +139,15 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _medicinali.isEmpty
-          ? Center(child: Text('Nessun medicinale inserito'))
+          ? const Center(child: Text('Nessun medicinale inserito'))
           : ListView.builder(
               itemCount: _medicinali.length,
               itemBuilder: (context, index) {
                 final medicinale = _medicinali[index];
                 return Card(
-                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
-                    title: Text(medicinale.nome, style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(medicinale.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -159,11 +159,11 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: Icon(Icons.edit, color: Color(0xFFFF8C42)),
+                          icon: const Icon(Icons.edit, color: Color(0xFFFF8C42)),
                           onPressed: () => _showAddMedicinaleDialog(medicinale),
                         ),
                         IconButton(
-                          icon: Icon(Icons.delete, color: Colors.red),
+                          icon: const Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _deleteMedicinale(medicinale),
                         ),
                       ],

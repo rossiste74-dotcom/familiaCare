@@ -73,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -83,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Center(
           child: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Card(
                 elevation: 8,
                 shape: RoundedRectangleBorder(
@@ -112,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: Colors.grey[600],
                           ),
                         ),
-                        SizedBox(height: 32),
+                        const SizedBox(height: 32),
                         TextFormField(
                           controller: _emailController,
                           decoration: InputDecoration(
@@ -133,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             return null;
                           },
                         ),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         TextFormField(
                           controller: _passwordController,
                           decoration: InputDecoration(
@@ -155,28 +155,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         if (_errorMessage != null) ...[
-                          SizedBox(height: 16),
+                          const SizedBox(height: 16),
                           Container(
-                            padding: EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: Colors.red.shade50,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.error_outline, color: Colors.red),
-                                SizedBox(width: 8),
+                                const Icon(Icons.error_outline, color: Colors.red),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: TextStyle(color: Colors.red),
+                                    style: const TextStyle(color: Colors.red),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ],
-                        SizedBox(height: 24),
+                        const SizedBox(height: 24),
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -189,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             child: _isLoading
-                                ? SizedBox(
+                                ? const SizedBox(
                                     height: 20,
                                     width: 20,
                                     child: CircularProgressIndicator(
@@ -199,11 +199,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                   )
                                 : Text(
                                     _isLogin ? 'Accedi' : 'Registrati',
-                                    style: TextStyle(fontSize: 18, color: Colors.white),
+                                    style: const TextStyle(fontSize: 18, color: Colors.white),
                                   ),
                           ),
                         ),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         TextButton(
                           onPressed: () {
                             setState(() {
@@ -215,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _isLogin
                                 ? 'Non hai un account? Registrati'
                                 : 'Hai già un account? Accedi',
-                            style: TextStyle(color: Color(0xFF1976D2)),
+                            style: const TextStyle(color: Color(0xFF1976D2)),
                           ),
                         ),
                       ],

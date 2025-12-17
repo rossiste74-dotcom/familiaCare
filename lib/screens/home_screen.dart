@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator());
     }
 
     List<Malattia> malattieInCorso = _getMalattieInCorso();
@@ -173,16 +173,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       onRefresh: _loadData,
       child: SingleChildScrollView(
-        physics: AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Barra rapida Reminder
               if (_upcomingReminders.isNotEmpty)
                 Card(
-                  color: Color(0xFFFF8C42).withOpacity(0.1),
+                  color: const Color(0xFFFF8C42).withOpacity(0.1),
                   child: InkWell(
                     onTap: () {
                       Navigator.push(
@@ -191,23 +191,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          Icon(Icons.notifications_active, color: Color(0xFFFF8C42), size: 32),
-                          SizedBox(width: 12),
+                          const Icon(Icons.notifications_active, color: Color(0xFFFF8C42), size: 32),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   '${_upcomingReminders.length} Reminder programmati',
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   _upcomingReminders.first.medicineName,
                                   style: TextStyle(
@@ -217,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 Text(
                                   'Prossimo: ${DateFormat('HH:mm').format(_upcomingReminders.first.scheduledTime)}',
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFFFF8C42),
                                     fontWeight: FontWeight.bold,
@@ -226,29 +226,29 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          Icon(Icons.chevron_right, color: Color(0xFF6B3410)),
+                          const Icon(Icons.chevron_right, color: Color(0xFF6B3410)),
                         ],
                       ),
                     ),
                   ),
                 ),
               
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               
               // Alert e Priorità
               if (febbreAlta.isNotEmpty || prossimeSomm.isNotEmpty) ...[
                 Text(
                   'Alert e Priorità',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 
                 // Febbre alta
                 if (febbreAlta.isNotEmpty)
                   Card(
                     color: Colors.red[50],
                     child: ListTile(
-                      leading: Icon(Icons.local_fire_department, color: Colors.red, size: 32),
+                      leading: const Icon(Icons.local_fire_department, color: Colors.red, size: 32),
                       title: Text(
                         'Febbre alta rilevata',
                         style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red[900]),
@@ -266,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       children: [
                         ListTile(
-                          leading: Icon(Icons.access_time, color: Colors.orange, size: 32),
+                          leading: const Icon(Icons.access_time, color: Colors.orange, size: 32),
                           title: Text(
                             'Prossime somministrazioni',
                             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange[900]),
@@ -280,15 +280,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             : 'tra ${diff.inMinutes}m';
                           
                           return Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                             child: Row(
                               children: [
                                 Icon(Icons.medication, size: 16, color: Colors.orange[700]),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     '${_getPersonaNome(somm['personaId'])} - ${(somm['medicinale'] as Medicinale).nome}',
-                                    style: TextStyle(fontSize: 13),
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                 ),
                                 Text(
@@ -302,13 +302,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           );
-                        }).toList(),
-                        SizedBox(height: 8),
+                        }),
+                        const SizedBox(height: 8),
                       ],
                     ),
                   ),
                 
-                SizedBox(height: 20),
+                const SizedBox(height: 20),
               ],
 
               // Panoramica Famiglia
@@ -317,29 +317,29 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     'Panoramica Famiglia',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   Chip(
                     label: Text(
                       '${malattieInCorso.length} in corso',
-                      style: TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12),
                     ),
                     backgroundColor: malattieInCorso.isEmpty ? Colors.green[100] : Colors.orange[100],
                   ),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
 
               // Card Persone
               _persone.isEmpty
                   ? Card(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.people_outline, size: 48, color: Colors.grey),
-                              SizedBox(height: 8),
+                              const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                              const SizedBox(height: 8),
                               Text(
                                 'Nessuna persona inserita',
                                 style: TextStyle(color: Colors.grey[600]),
@@ -351,8 +351,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     )
                   : GridView.builder(
                       shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         childAspectRatio: 1.2,
                         crossAxisSpacing: 12,
@@ -385,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               }
                             },
                             child: Padding(
-                              padding: EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -393,10 +393,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                     children: [
                                       CircleAvatar(
                                         radius: 30,
-                                        backgroundColor:   Color(0xFF6B3410),
+                                        backgroundColor:   const Color(0xFF6B3410),
                                         child: Text(
                                           persona.nome[0].toUpperCase(),
-                                          style: TextStyle(
+                                          style: const TextStyle(
                                             fontSize: 28,
                                             fontWeight: FontWeight.bold,
                                             color:  Color(0xFFFF8C42),
@@ -407,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         right: 0,
                                         bottom: 0,
                                         child: Container(
-                                          padding: EdgeInsets.all(4),
+                                          padding: const EdgeInsets.all(4),
                                           decoration: BoxDecoration(
                                             color: statusColor,
                                             shape: BoxShape.circle,
@@ -422,10 +422,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                     ],
                                   ),
-                                  SizedBox(height: 8),
+                                  const SizedBox(height: 8),
                                   Text(
                                     persona.nome,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                     ),
@@ -433,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  SizedBox(height: 4),
+                                  const SizedBox(height: 4),
                                   Text(
                                     temperatura,
                                     style: TextStyle(
@@ -449,15 +449,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
 
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
 
               // Malattie in corso
               if (malattieInCorso.isNotEmpty) ...[
                 Text(
                   'Malattie in corso',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 ...malattieInCorso.take(5).map((malattia) {
                   String nomePersona = _getPersonaNome(malattia.personaId);
                   String temperatura = malattia.misurazioni.isNotEmpty
@@ -468,13 +468,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: ListTile(
                       leading: CircleAvatar(
                         child: Text(nomePersona[0].toUpperCase()),
-                        backgroundColor:  Color(0xFFFF8C42),
+                        backgroundColor:  const Color(0xFFFF8C42),
                       ),
                       title: Text(malattia.nome),
                       subtitle: Text('$nomePersona • Dal ${malattia.dataInizio}'),
                       trailing: malattia.misurazioni.isNotEmpty
                           ? Chip(
-                              label: Text(temperatura, style: TextStyle(fontSize: 12)),
+                              label: Text(temperatura, style: const TextStyle(fontSize: 12)),
                               backgroundColor: malattia.misurazioni.last.valore >= 38
                                   ? Colors.red[100]
                                   : Colors.green[100],
@@ -490,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   );
-                }).toList(),
+                }),
               ],
             ],
           ),

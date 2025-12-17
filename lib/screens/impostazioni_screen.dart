@@ -54,18 +54,18 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Condividi dati con un utente'),
+        title: const Text('Condividi dati con un utente'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            const Text(
               'Inserisci l\'email dell\'utente con cui vuoi condividere i tuoi dati.',
               style: TextStyle(fontSize: 14),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             TextField(
               controller: emailController,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Email utente',
                 border: OutlineInputBorder(),
               ),
@@ -77,7 +77,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Annulla'),
+            child: const Text('Annulla'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -87,11 +87,11 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                 Navigator.pop(context);
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Inserisci un\'email valida')),
+                  const SnackBar(content: Text('Inserisci un\'email valida')),
                 );
               }
             },
-            child: Text('Aggiungi'),
+            child: const Text('Aggiungi'),
           ),
         ],
       ),
@@ -111,11 +111,11 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
           setState(() {});
           
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Utente aggiunto con successo')),
+            const SnackBar(content: Text('Utente aggiunto con successo')),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Utente già presente nella lista')),
+            const SnackBar(content: Text('Utente già presente nella lista')),
           );
         }
       }
@@ -138,7 +138,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
         setState(() {});
         
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Utente rimosso')),
+          const SnackBar(content: Text('Utente rimosso')),
         );
       }
     } catch (e) {
@@ -153,12 +153,12 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
     final user = _auth.currentUser;
 
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator());
     }
 
     return SingleChildScrollView(
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -201,7 +201,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                 ),
               ),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             
             // Sezione Regole Terapia
             Card(
@@ -224,7 +224,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                 },
               ),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             
             // Sezione Condivisione Dati
             Row(
@@ -232,7 +232,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
               children: [
                 Text(
                   'Utenti con accesso ai tuoi dati',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -244,16 +244,16 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                 ),
               ],
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             
             _utentiCondivisi.isEmpty
                 ? Card(
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          Icon(Icons.info_outline, color: Colors.grey),
-                          SizedBox(width: 12),
+                          const Icon(Icons.info_outline, color: Colors.grey),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Nessun utente ha accesso ai tuoi dati.\nAggiungi utenti per condividere le informazioni.',
@@ -268,25 +268,25 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                     children: _utentiCondivisi.map((email) {
                       return Card(
                         child: ListTile(
-                          leading: CircleAvatar(
+                          leading: const CircleAvatar(
                             child: Icon(Icons.person, color: Colors.white),
                             backgroundColor: Colors.green,
                           ),
                           title: Text(email),
                           trailing: IconButton(
-                            icon: Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: Colors.red),
                             onPressed: () {
                               showDialog(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: Text('Rimuovi accesso'),
+                                  title: const Text('Rimuovi accesso'),
                                   content: Text(
                                     'Vuoi rimuovere l\'accesso ai tuoi dati per $email?',
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(context),
-                                      child: Text('Annulla'),
+                                      child: const Text('Annulla'),
                                     ),
                                     ElevatedButton(
                                       onPressed: () {
@@ -296,7 +296,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.red,
                                       ),
-                                      child: Text('Rimuovi'),
+                                      child: const Text('Rimuovi'),
                                     ),
                                   ],
                                 ),
@@ -308,18 +308,18 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                     }).toList(),
                   ),
             
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             
             // Info sulla privacy
             Card(
               color: Colors.brown[50],
               child: Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.security, color: Colors.brown[700]),
-                    SizedBox(width: 12),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +331,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                               color: Colors.brown[900],
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
                             'Gli utenti aggiunti potranno visualizzare tutte le informazioni inserite (persone, malattie, medicinali). Assicurati di condividere i dati solo con persone di fiducia.',
                             style: TextStyle(
@@ -357,12 +357,12 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                   showDialog(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: Text('Disconnessione'),
-                      content: Text('Vuoi disconnetterti dall\'account?'),
+                      title: const Text('Disconnessione'),
+                      content: const Text('Vuoi disconnetterti dall\'account?'),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: Text('Annulla'),
+                          child: const Text('Annulla'),
                         ),
                         ElevatedButton(
                           onPressed: () async {
@@ -370,20 +370,20 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                             Navigator.pop(context);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Color(0xFF6B3410),
+                            backgroundColor: const Color(0xFF6B3410),
                           ),
                           child: Text('Esci',style: TextStyle(color: Colors.grey[200])),
                         ),
                       ],
                     ),
-                  );
+                  );  
                 },
-                icon: Icon(Icons.logout),
-                label: Text('Disconnetti'),
+                icon: const Icon(Icons.logout),
+                label: const Text('Disconnetti'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF6B3410),
+                  backgroundColor: const Color(0xFF6B3410),
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),
             ),

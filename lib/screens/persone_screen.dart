@@ -106,18 +106,18 @@ class _PersoneScreenState extends State<PersoneScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Aggiungi persona'),
+        title: const Text('Aggiungi persona'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nomeController,
-              decoration: InputDecoration(labelText: 'Nome'),
+              decoration: const InputDecoration(labelText: 'Nome'),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             TextField(
               controller: dataController,
-              decoration: InputDecoration(labelText: 'Data di nascita'),
+              decoration: const InputDecoration(labelText: 'Data di nascita'),
               readOnly: true,
               onTap: () async {
                 final DateTime? picked = await showDatePicker(
@@ -137,7 +137,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Annulla'),
+            child: const Text('Annulla'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -161,22 +161,22 @@ class _PersoneScreenState extends State<PersoneScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _persone.isEmpty
-          ? Center(child: Text('Nessuna persona inserita'))
+          ? const Center(child: Text('Nessuna persona inserita'))
           : ListView.builder(
               itemCount: _persone.length,
               itemBuilder: (context, index) {
                 final persona = _persone[index];
                 return Card(
-                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor:  Color(0xFFFF8C42),
+                      backgroundColor:  const Color(0xFFFF8C42),
                       child: Text(
                         persona.nome[0].toUpperCase(),
-                        style: TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ),
-                    title: Text(persona.nome, style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(persona.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('Data di nascita: ${persona.dataNascita}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -185,7 +185,7 @@ class _PersoneScreenState extends State<PersoneScreen> {
                           icon: Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _deletePersona(persona),
                         ),
-                        Icon(Icons.arrow_forward_ios),
+                        const Icon(Icons.arrow_forward_ios),
                       ],
                     ),
                     onTap: () async {
