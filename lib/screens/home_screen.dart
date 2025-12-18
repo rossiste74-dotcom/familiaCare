@@ -467,8 +467,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
-                        child: Text(nomePersona[0].toUpperCase()),
                         backgroundColor:  const Color(0xFFFF8C42),
+                        child: Text(nomePersona[0].toUpperCase()),
                       ),
                       title: Text(malattia.nome),
                       subtitle: Text('$nomePersona • Dal ${malattia.dataInizio}'),
