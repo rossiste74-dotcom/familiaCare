@@ -10,6 +10,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+    version: ^0.0.0
   
   # UI Components
   cupertino_icons: ^1.0.6
