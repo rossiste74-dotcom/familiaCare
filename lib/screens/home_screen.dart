@@ -130,9 +130,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _getPersonaNome(int id) {
+    print('DEBUG _getPersonaNome: cercando id=$id (type: ${id.runtimeType})');
+    print('  Persone disponibili:');
+    for (var p in _persone) {
+      print('    - id=${p.id} (type: ${p.id.runtimeType}), nome=${p.nome}');
+    }
     try {
-      return _persone.firstWhere((p) => p.id == id).nome;
+      var persona = _persone.firstWhere((p) => p.id == id);
+      print('  ✓ Trovata: ${persona.nome}');
+      return persona.nome;
     } catch (e) {
+      print('  ✗ NON trovata! Errore: $e');
       return 'Sconosciuto';
     }
   }
@@ -170,15 +178,24 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _getUltimaMisurazione(int personaId) {
-    var malattiePersona = _getMalattieInCorso().where((m) => m.personaId == personaId).toList();
+    print('DEBUG _getUltimaMisurazione: cercando personaId=$personaId');
+    var malattiePersona = _getMalattieInCorso().where((m) {
+      print('  Malattia: ${m.nome}, m.personaId=${m.personaId} (type: ${m.personaId.runtimeType})');
+      return m.personaId == personaId;
+    }).toList();
+    
+    print('  Malattie trovate per questa persona: ${malattiePersona.length}');
     
     for (var malattia in malattiePersona) {
+      print('    Malattia ${malattia.nome}: misurazioni=${malattia.misurazioni.length}');
       if (malattia.misurazioni.isNotEmpty) {
         var ultimaMisurazione = malattia.misurazioni.last;
+        print('    ✓ Ultima misurazione: ${ultimaMisurazione.valore}°C');
         return '${ultimaMisurazione.valore}°C';
       }
     }
     
+    print('  ✗ Nessuna misurazione trovata');
     return 'Nessuna misurazione';
   }
 
