@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_options.dart';
 import 'screens/persone_screen.dart';
 import 'screens/medicinali_screen.dart';
@@ -94,13 +95,38 @@ class MainScreen extends StatefulWidget {
 
 class MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  String? _userAvatar;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserAvatar();
+  }
+
+  Future<void> _loadUserAvatar() async {
+    try {
+      final userId = _auth.currentUser?.uid;
+      if (userId != null) {
+        final doc = await _firestore.collection('users').doc(userId).get();
+        if (doc.exists && doc.data() != null) {
+          setState(() {
+            _userAvatar = doc.data()?['avatar'];
+          });
+        }
+      }
+    } catch (e) {
+      print('Errore caricamento avatar: $e');
+    }
+  }
 
   final List<Widget> _screens = const [
     HomeScreen(),
     PersoneScreen(),
     MedicinaliScreen(),
     MalattiaScreen(),
-    ImpostazioniScreen(),
+    RemindersScreen(),
   ];
 
   final List<String> _titles = [
@@ -108,25 +134,52 @@ class MainScreenState extends State<MainScreen> {
     'Persone',
     'Medicinali',
     'Malattia',
-    'Impostazioni',
+    'Reminder',
   ];
 
   @override
   Widget build(BuildContext context) {
+    final userEmail = _auth.currentUser?.email ?? '';
+    final userInitial = userEmail.isNotEmpty ? userEmail[0].toUpperCase() : 'U';
+    
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_currentIndex]),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const RemindersScreen()),
-              );
-            },
-            tooltip: 'Reminder',
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              icon: CircleAvatar(
+                backgroundColor: const Color(0xFFFF8C42),
+                child: _userAvatar != null
+                    ? Text(
+                        _userAvatar!,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF6B3410),
+                        ),
+                      )
+                    : Text(
+                        userInitial,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF6B3410),
+                        ),
+                      ),
+              ),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ImpostazioniScreen()),
+                );
+                // Ricarica avatar quando si torna indietro
+                _loadUserAvatar();
+              },
+              tooltip: 'Impostazioni',
+            ),
           ),
         ],
       ),
@@ -140,6 +193,7 @@ class MainScreenState extends State<MainScreen> {
         },
         selectedItemColor: const Color(0xFF6B3410),
         unselectedItemColor: const Color(0xFF90A4AE),
+        type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
@@ -158,8 +212,8 @@ class MainScreenState extends State<MainScreen> {
             label: 'Malattia',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: 'Impostazioni',
+            icon: Icon(Icons.calendar_today),
+            label: 'Reminder',
           ),
         ],
       ),

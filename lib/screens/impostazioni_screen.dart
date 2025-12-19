@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'rules_screen.dart';
+import '../services/data_migration_service.dart';
 
 class ImpostazioniScreen extends StatefulWidget {
   const ImpostazioniScreen({super.key});
@@ -16,6 +17,14 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   List<String> _utentiCondivisi = [];
   bool _isLoading = true;
+  String? _userAvatar;
+
+  final List<String> _availableAvatars = [
+    '👨', '👩', '👴', '👵', '👶', '🧒', '👦', '👧',
+    '🧑', '👨‍⚕️', '👩‍⚕️', '👨‍🎓', '👩‍🎓', '👨‍💼', '👩‍💼',
+    '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼',
+    '⭐', '💛', '💙', '💚', '💜', '🧡', '❤️', '🌟',
+  ];
 
   @override
   void initState() {
@@ -32,6 +41,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
           final data = doc.data()!;
           setState(() {
             _utentiCondivisi = List<String>.from(data['utentiCondivisi'] ?? []);
+            _userAvatar = data['avatar'];
             _isLoading = false;
           });
         } else {
@@ -150,106 +160,239 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
     }
   }
 
+  Future<void> _showAvatarPicker() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Scegli il tuo avatar'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: GridView.builder(
+            shrinkWrap: true,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+            ),
+            itemCount: _availableAvatars.length,
+            itemBuilder: (context, index) {
+              final avatar = _availableAvatars[index];
+              final isSelected = avatar == _userAvatar;
+              return InkWell(
+                onTap: () => Navigator.pop(context, avatar),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFFF8C42).withOpacity(0.3) : Colors.grey[200],
+                    borderRadius: BorderRadius.circular(12),
+                    border: isSelected 
+                        ? Border.all(color: const Color(0xFFFF8C42), width: 3)
+                        : null,
+                  ),
+                  child: Center(
+                    child: Text(
+                      avatar,
+                      style: const TextStyle(fontSize: 32),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annulla'),
+          ),
+        ],
+      ),
+    );
+
+    if (selected != null) {
+      try {
+        final userId = _auth.currentUser?.uid;
+        if (userId != null) {
+          await _firestore.collection('users').doc(userId).set({
+            'avatar': selected,
+          }, SetOptions(merge: true));
+          
+          setState(() {
+            _userAvatar = selected;
+          });
+          
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Avatar aggiornato!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Errore: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = _auth.currentUser;
+    final userEmail = user?.email ?? 'Non disponibile';
+    final userInitial = userEmail.isNotEmpty ? userEmail[0].toUpperCase() : 'U';
 
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Sezione Account
-            Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.account_circle, size: 40, color: Colors.brown),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Account',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Impostazioni'),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Sezione Account con Avatar
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: _showAvatarPicker,
+                            child: Stack(
+                              children: [
+                                CircleAvatar(
+                                  radius: 40,
+                                  backgroundColor: const Color(0xFFFF8C42),
+                                  child: _userAvatar != null
+                                      ? Text(
+                                          _userAvatar!,
+                                          style: const TextStyle(fontSize: 40),
+                                        )
+                                      : Text(
+                                          userInitial,
+                                          style: const TextStyle(
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFF6B3410),
+                                          ),
+                                        ),
                                 ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                user?.email ?? 'Non disponibile',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey[600],
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF6B3410),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                    child: const Icon(
+                                      Icons.edit,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            
-            // Sezione Regole Terapia
-            Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
-                  child: Icon(Icons.rule, color: Color(0xFFFF8C42)),
-                ),
-                title: Text(
-                  'Regole Terapia',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text('Gestisci regole di analisi automatica'),
-                trailing: Icon(Icons.chevron_right),
-                onTap: () {
-                  if (!mounted) return;
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => RulesScreen()),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 20),
-            
-            // Sezione Condivisione Dati
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Utenti con accesso ai tuoi dati',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Account',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  userEmail,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Tocca l\'avatar per cambiarlo',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey[500],
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.person_add, color: Colors.brown),
-                  onPressed: _showAggiungiUtenteDialog,
-                  tooltip: 'Aggiungi utente',
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+              ),
+              const SizedBox(height: 20),
             
-            _utentiCondivisi.isEmpty
+                // Sezione Regole Terapia
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Color(0xFFFF8C42).withOpacity(0.2),
+                    child: Icon(Icons.rule, color: Color(0xFFFF8C42)),
+                  ),
+                  title: Text(
+                    'Regole Terapia',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text('Gestisci regole di analisi automatica'),
+                  trailing: Icon(Icons.chevron_right),
+                  onTap: () {
+                    if (!mounted) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => RulesScreen()),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
+              
+              // Sezione Condivisione Dati
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Utenti con accesso ai tuoi dati',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.person_add, color: Colors.brown),
+                    onPressed: _showAggiungiUtenteDialog,
+                    tooltip: 'Aggiungi utente',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              
+              _utentiCondivisi.isEmpty
                 ? Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -310,11 +453,11 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                       );
                     }).toList(),
                   ),
+              
+              const SizedBox(height: 20),
             
-            const SizedBox(height: 20),
-            
-            // Info sulla privacy
-            Card(
+              // Info sulla privacy
+              Card(
               color: Colors.brown[50],
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -350,7 +493,139 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
               ),
             ),
             
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
+            
+            // Sezione Migrazione Dati (temporanea)
+            Card(
+              color: Colors.blue[50],
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.blue,
+                      child: Icon(Icons.sync, color: Colors.white),
+                    ),
+                    title: Text(
+                      'Migrazione Dati',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('Correggi ID per compatibilità Android/Web'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Se i dati non vengono visualizzati correttamente su Android, esegui questa migrazione una volta.',
+                          style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                        ),
+                        SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              final migrationService = DataMigrationService();
+                              
+                              // Verifica se necessita migrazione
+                              bool needs = await migrationService.needsMigration();
+                              
+                              if (!needs) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('✅ Dati già aggiornati, nessuna migrazione necessaria'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                                return;
+                              }
+                              
+                              // Mostra dialog di conferma
+                              bool? confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text('Conferma Migrazione'),
+                                  content: Text(
+                                    'Questa operazione aggiornerà i tuoi dati in Firebase per renderli compatibili tra web e Android.\n\nVuoi continuare?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context, false),
+                                      child: Text('Annulla'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.pop(context, true),
+                                      child: Text('Migra Dati'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              
+                              if (confirm == true) {
+                                if (!mounted) return;
+                                // Mostra loading
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (context) => Center(
+                                    child: Card(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(24),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            CircularProgressIndicator(),
+                                            SizedBox(height: 16),
+                                            Text('Migrazione in corso...'),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                                
+                                try {
+                                  await migrationService.migrateAllData();
+                                  if (!mounted) return;
+                                  Navigator.pop(context); // Chiudi loading
+                                  
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('✅ Migrazione completata! Riavvia l\'app.'),
+                                      backgroundColor: Colors.green,
+                                      duration: Duration(seconds: 5),
+                                    ),
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  Navigator.pop(context); // Chiudi loading
+                                  
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('❌ Errore: $e'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: Icon(Icons.sync),
+                            label: Text('Esegui Migrazione'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            const SizedBox(height: 20),
             
             // Pulsante Logout
             SizedBox(
@@ -370,6 +645,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                         ElevatedButton(
                           onPressed: () async {
                             await _auth.signOut();
+                            if (!mounted) return;
                             Navigator.pop(context);
                           },
                           style: ElevatedButton.styleFrom(
@@ -379,7 +655,7 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
                         ),
                       ],
                     ),
-                  );  
+                  );
                 },
                 icon: const Icon(Icons.logout),
                 label: const Text('Disconnetti'),
@@ -391,8 +667,9 @@ class _ImpostazioniScreenState extends State<ImpostazioniScreen> {
               ),
             ),
             
-            SizedBox(height: 20),
-          ],
+            const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
