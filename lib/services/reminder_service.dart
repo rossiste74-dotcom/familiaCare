@@ -210,6 +210,31 @@ class ReminderService {
     }
   }
 
+  // Elimina un singolo reminder
+  Future<void> deleteReminder(String reminderId) async {
+    List<ScheduledReminder> reminders = await getActiveReminders();
+    reminders.removeWhere((r) => r.id == reminderId);
+
+    // Salva locale
+    final prefs = await SharedPreferences.getInstance();
+    List<String> jsonList = reminders.map((r) => jsonEncode(r.toMap())).toList();
+    await prefs.setStringList(_keyReminders, jsonList);
+
+    // Firebase
+    if (_userId != null) {
+      try {
+        await _firestore
+            .collection('users')
+            .doc(_userId)
+            .collection('reminders')
+            .doc(reminderId)
+            .delete();
+      } catch (e) {
+        print('Errore eliminazione reminder da Firebase: $e');
+      }
+    }
+  }
+
   // Elimina reminder per una malattia
   Future<void> deleteRemindersForMalattia(String malattiaId) async {
     List<ScheduledReminder> reminders = await getActiveReminders();

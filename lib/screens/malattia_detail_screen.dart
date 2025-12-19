@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/malattia.dart';
 import '../models/medicinale.dart';
+import '../models/persona.dart';
 import '../services/database_service.dart';
 import '../services/therapy_parser.dart';
 import '../services/reminder_service.dart';
@@ -25,6 +26,7 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   List<MisurazioneFebbre> _misurazioni = [];
   List<SomministrazioneMedicina> _somministrazioni = [];
   List<Medicinale> _medicinali = [];
+  Persona? _persona;
 
   @override
   void initState() {
@@ -37,11 +39,13 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     List<MisurazioneFebbre> misurazioni = await _dbService.getMisurazioniByMalattia(_malattiaCorrente.id!);
     List<SomministrazioneMedicina> somministrazioni = await _dbService.getSomministrazioniByMalattia(_malattiaCorrente.id!);
     List<Medicinale> medicinali = await _dbService.getMedicinali();
+    Persona? persona = await _dbService.getPersonaById(_malattiaCorrente.personaId);
     if (!mounted) return;
     setState(() {
       _misurazioni = misurazioni;
       _somministrazioni = somministrazioni;
       _medicinali = medicinali;
+      _persona = persona;
     });
   }
 
@@ -415,93 +419,238 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
       return;
     }
 
+    if (_persona == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossibile recuperare i dati della persona')),
+      );
+      return;
+    }
+
     DateTime selectedDate = DateTime.now();
     TimeOfDay selectedTime = TimeOfDay.now();
     Medicinale? selectedMedicinale = _medicinali.first;
+    DoseFasciaEta? doseSelezionata;
+    
+    // Calcola età della persona
+    int etaAnni = _calcolaEta(_persona!.dataNascita);
+
+    // Trova la dose appropriata per l'età
+    if (selectedMedicinale != null) {
+      doseSelezionata = selectedMedicinale.getDosePerEta(etaAnni);
+    }
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('Aggiungi somministrazione'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text('Data'),
-                subtitle: Text(DateFormat('dd/MM/yyyy').format(selectedDate)),
-                trailing: Icon(Icons.calendar_today),
-                onTap: () async {
-                  final DateTime? picked = await showDatePicker(
-                    context: context,
-                    initialDate: selectedDate,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null) {
-                    setDialogState(() {
-                      selectedDate = picked;
-                    });
-                  }
-                },
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Text('Aggiungi somministrazione'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Info persona
+                  Container(
+                    padding: EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.person, color: Colors.blue),
+                        SizedBox(width: 8),
+                        Text(
+                          '${_persona!.nome} - $etaAnni anni',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 16),
+                  ListTile(
+                    title: Text('Data'),
+                    subtitle: Text(DateFormat('dd/MM/yyyy').format(selectedDate)),
+                    trailing: Icon(Icons.calendar_today),
+                    onTap: () async {
+                      final DateTime? picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setDialogState(() {
+                          selectedDate = picked;
+                        });
+                      }
+                    },
+                  ),
+                  ListTile(
+                    title: Text('Ora'),
+                    subtitle: Text('${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}'),
+                    trailing: Icon(Icons.access_time),
+                    onTap: () async {
+                      final TimeOfDay? picked = await showTimePicker(
+                        context: context,
+                        initialTime: selectedTime,
+                      );
+                      if (picked != null) {
+                        setDialogState(() {
+                          selectedTime = picked;
+                        });
+                      }
+                    },
+                  ),
+                  DropdownButtonFormField<Medicinale>(
+                    value: selectedMedicinale,
+                    decoration: InputDecoration(labelText: 'Medicinale'),
+                    items: _medicinali.map((m) => DropdownMenuItem(
+                      value: m,
+                      child: Text(m.nome),
+                    )).toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        selectedMedicinale = value;
+                        if (value != null) {
+                          doseSelezionata = value.getDosePerEta(etaAnni);
+                        }
+                      });
+                    },
+                  ),
+                  SizedBox(height: 16),
+                  // Info dose calcolata
+                  if (doseSelezionata != null)
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.green.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.green, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Dose calcolata automaticamente',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green[700],
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8),
+                          Text('Fascia età: ${doseSelezionata!.etaMin}-${doseSelezionata!.etaMax} anni'),
+                          Text('Dose: ${doseSelezionata!.dose}'),
+                          Text('Frequenza: ogni ${doseSelezionata!.frequenzaOre} ore'),
+                        ],
+                      ),
+                    )
+                  else if (selectedMedicinale != null && selectedMedicinale!.fasceDose.isEmpty)
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.warning, color: Colors.orange, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Nessuna fascia di età configurata per questo medicinale',
+                              style: TextStyle(color: Colors.orange[800]),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (doseSelezionata == null && selectedMedicinale != null)
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.error, color: Colors.red, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Nessuna fascia appropriata per età $etaAnni anni',
+                              style: TextStyle(color: Colors.red[700]),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-              ListTile(
-                title: Text('Ora'),
-                subtitle: Text('${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}'),
-                trailing: Icon(Icons.access_time),
-                onTap: () async {
-                  final TimeOfDay? picked = await showTimePicker(
-                    context: context,
-                    initialTime: selectedTime,
-                  );
-                  if (picked != null) {
-                    setDialogState(() {
-                      selectedTime = picked;
-                    });
-                  }
-                },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text('Annulla'),
               ),
-              DropdownButtonFormField<Medicinale>(
-                value: selectedMedicinale,
-                decoration: InputDecoration(labelText: 'Medicinale'),
-                items: _medicinali.map((m) => DropdownMenuItem(
-                  value: m,
-                  child: Text(m.nome),
-                )).toList(),
-                onChanged: (value) {
-                  setDialogState(() {
-                    selectedMedicinale = value;
-                  });
-                },
+              ElevatedButton(
+                onPressed: doseSelezionata == null
+                    ? null
+                    : () async {
+                        if (selectedMedicinale != null && doseSelezionata != null) {
+                          String dataOra = '${DateFormat('dd/MM/yyyy').format(selectedDate)} ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
+                          
+                          await _dbService.insertSomministrazione(SomministrazioneMedicina(
+                            malattiaId: widget.malattia.id!,
+                            ora: dataOra,
+                            medicinaleId: selectedMedicinale!.id!,
+                            dose: doseSelezionata!.dose,
+                            frequenzaOre: doseSelezionata!.frequenzaOre,
+                          ));
+                          if (!mounted) return;
+                          Navigator.pop(context);
+                          _loadData();
+                          
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('✅ Somministrazione aggiunta: ${doseSelezionata!.dose} ogni ${doseSelezionata!.frequenzaOre}h'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      },
+                child: Text('Salva'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Annulla'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (selectedMedicinale != null) {
-                  String dataOra = '${DateFormat('dd/MM/yyyy').format(selectedDate)} ${selectedTime.hour}:${selectedTime.minute.toString().padLeft(2, '0')}';
-                  
-                  await _dbService.insertSomministrazione(SomministrazioneMedicina(
-                    malattiaId: widget.malattia.id!,
-                    ora: dataOra,
-                    medicinaleId: selectedMedicinale!.id!,
-                  ));
-                  if (!mounted) return;
-                  Navigator.pop(context);
-                  _loadData();
-                }
-              },
-              child: Text('Salva'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
+  }
+
+  int _calcolaEta(String dataNascita) {
+    try {
+      DateFormat format = DateFormat('dd/MM/yyyy');
+      DateTime dataNascitaDT = format.parse(dataNascita);
+      DateTime oggi = DateTime.now();
+      int eta = oggi.year - dataNascitaDT.year;
+      if (oggi.month < dataNascitaDT.month || 
+          (oggi.month == dataNascitaDT.month && oggi.day < dataNascitaDT.day)) {
+        eta--;
+      }
+      return eta;
+    } catch (e) {
+      return 0;
+    }
   }
 
   String _getMedicinaleNome(int id) {
@@ -514,33 +663,28 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
 
   String _getOreProssimaAssunzione(SomministrazioneMedicina somministrazione) {
     try {
-      Medicinale medicinale = _medicinali.firstWhere((m) => m.id == somministrazione.medicinaleId);
-      // Estrae le ore dalla frequenza (es. "Ogni 6 ore" -> 6)
-      RegExp regex = RegExp(r'\d+');
-      Match? match = regex.firstMatch(medicinale.frequenza);
-      if (match != null) {
-        int oreFrequenza = int.parse(match.group(0)!);
-        // Calcola le ore dalla somministrazione
-        DateTime now = DateTime.now();
-        // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
-        try {
-          DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
-          DateTime dataSomministrazione = format.parse(somministrazione.ora);
-          DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
-          Duration differenza = prossimaSomministrazione.difference(now);
-          
-          if (differenza.isNegative) {
-            return 'Scaduta';
-          } else {
-            int ore = differenza.inHours;
-            int minuti = differenza.inMinutes % 60;
-            return 'Prossima: ${ore}h ${minuti}m';
-          }
-        } catch (e) {
-          return '-';
+      // Usa la frequenza salvata nella somministrazione
+      int oreFrequenza = somministrazione.frequenzaOre;
+      
+      // Calcola le ore dalla somministrazione
+      DateTime now = DateTime.now();
+      // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
+      try {
+        DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
+        DateTime dataSomministrazione = format.parse(somministrazione.ora);
+        DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
+        Duration differenza = prossimaSomministrazione.difference(now);
+        
+        if (differenza.isNegative) {
+          return 'Scaduta';
+        } else {
+          int ore = differenza.inHours;
+          int minuti = differenza.inMinutes % 60;
+          return 'Prossima: ${ore}h ${minuti}m';
         }
+      } catch (e) {
+        return '-';
       }
-      return '-';
     } catch (e) {
       return '-';
     }
@@ -864,6 +1008,9 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(s.ora),
+                              SizedBox(height: 4),
+                              Text('Dose: ${s.dose}', style: TextStyle(fontWeight: FontWeight.w500)),
+                              Text('Frequenza: ogni ${s.frequenzaOre} ore', style: TextStyle(fontSize: 12)),
                               const SizedBox(height: 4),
                               Row(
                                 children: [

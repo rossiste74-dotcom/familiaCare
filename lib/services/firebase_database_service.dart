@@ -33,7 +33,11 @@ class FirebaseDatabaseService extends DatabaseService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id.hashCode;
+    // Salva anche un ID numerico consistente per compatibilità cross-platform
+    int generatedId = docRef.id.hashCode;
+    await docRef.update({'numericId': generatedId});
+    
+    return generatedId;
   }
 
   @override
@@ -44,7 +48,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return snapshot.docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
       return Persona(
-        id: int.tryParse(doc.id) ?? doc.id.hashCode,
+        id: data['numericId'] ?? (int.tryParse(doc.id) ?? doc.id.hashCode),
         nome: data['nome'] ?? '',
         dataNascita: data['dataNascita'] ?? '',
       );
@@ -57,7 +61,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _personeRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == id || int.tryParse(doc.id) == id) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == id || doc.id.hashCode == id || int.tryParse(doc.id) == id) {
         await doc.reference.delete();
         break;
       }
@@ -73,11 +78,15 @@ class FirebaseDatabaseService extends DatabaseService {
     final docRef = await _medicinaliRef.add({
       'nome': medicinale.nome,
       'descrizione': medicinale.descrizione,
-      'frequenza': medicinale.frequenza,
+      'fasceDose': medicinale.fasceDose.map((f) => f.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id.hashCode;
+    // Salva anche l'hashCode nel documento per riferimenti futuri
+    int generatedId = docRef.id.hashCode;
+    await docRef.update({'numericId': generatedId});
+    
+    return generatedId;
   }
 
   @override
@@ -88,10 +97,10 @@ class FirebaseDatabaseService extends DatabaseService {
     return snapshot.docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
       return Medicinale(
-        id: int.tryParse(doc.id) ?? doc.id.hashCode,
+        id: data['numericId'] ?? (int.tryParse(doc.id) ?? doc.id.hashCode),
         nome: data['nome'] ?? '',
         descrizione: data['descrizione'] ?? '',
-        frequenza: data['frequenza'] ?? '',
+        fasceDose: (data['fasceDose'] as List<dynamic>?)?.map((f) => DoseFasciaEta.fromMap(f)).toList() ?? [],
       );
     }).toList();
   }
@@ -120,7 +129,7 @@ class FirebaseDatabaseService extends DatabaseService {
         await doc.reference.update({
           'nome': medicinale.nome,
           'descrizione': medicinale.descrizione,
-          'frequenza': medicinale.frequenza,
+          'fasceDose': medicinale.fasceDose.map((f) => f.toMap()).toList(),
         });
         break;
       }
@@ -145,7 +154,11 @@ class FirebaseDatabaseService extends DatabaseService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     
-    return docRef.id.hashCode;
+    // Salva anche un ID numerico consistente per compatibilità cross-platform
+    int generatedId = docRef.id.hashCode;
+    await docRef.update({'numericId': generatedId});
+    
+    return generatedId;
   }
 
   @override
@@ -156,7 +169,7 @@ class FirebaseDatabaseService extends DatabaseService {
     return snapshot.docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
       return Malattia(
-        id: int.tryParse(doc.id) ?? doc.id.hashCode,
+        id: data['numericId'] ?? (int.tryParse(doc.id) ?? doc.id.hashCode),
         nome: data['nome'] ?? '',
         dataInizio: data['dataInizio'] ?? '',
         dataFine: data['dataFine'],
@@ -183,7 +196,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == id || int.tryParse(doc.id) == id) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == id || doc.id.hashCode == id || int.tryParse(doc.id) == id) {
         await doc.reference.delete();
         break;
       }
@@ -197,7 +211,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == malattia.id || int.tryParse(doc.id) == malattia.id) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == malattia.id || doc.id.hashCode == malattia.id || int.tryParse(doc.id) == malattia.id) {
         await doc.reference.update({
           'nome': malattia.nome,
           'dataInizio': malattia.dataInizio,
@@ -221,8 +236,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == misurazione.malattiaId || int.tryParse(doc.id) == misurazione.malattiaId) {
-        final data = doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == misurazione.malattiaId || doc.id.hashCode == misurazione.malattiaId || int.tryParse(doc.id) == misurazione.malattiaId) {
         List<dynamic> misurazioni = List.from(data['misurazioni'] ?? []);
         
         int newId = misurazioni.isEmpty ? 1 : 
@@ -248,8 +263,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == malattiaId || int.tryParse(doc.id) == malattiaId) {
-        final data = doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == malattiaId || doc.id.hashCode == malattiaId || int.tryParse(doc.id) == malattiaId) {
         List<dynamic> misurazioni = data['misurazioni'] ?? [];
         return misurazioni.map((m) => MisurazioneFebbre.fromMap(m as Map<String, dynamic>)).toList();
       }
@@ -264,8 +279,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == somministrazione.malattiaId || int.tryParse(doc.id) == somministrazione.malattiaId) {
-        final data = doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == somministrazione.malattiaId || doc.id.hashCode == somministrazione.malattiaId || int.tryParse(doc.id) == somministrazione.malattiaId) {
         List<dynamic> somministrazioni = List.from(data['somministrazioni'] ?? []);
         
         int newId = somministrazioni.isEmpty ? 1 : 
@@ -276,6 +291,8 @@ class FirebaseDatabaseService extends DatabaseService {
           'malattiaId': somministrazione.malattiaId,
           'ora': somministrazione.ora,
           'medicinaleId': somministrazione.medicinaleId,
+          'dose': somministrazione.dose,
+          'frequenzaOre': somministrazione.frequenzaOre,
         });
         
         await doc.reference.update({'somministrazioni': somministrazioni});
@@ -291,8 +308,8 @@ class FirebaseDatabaseService extends DatabaseService {
     
     final snapshot = await _malattieRef.get();
     for (var doc in snapshot.docs) {
-      if (doc.id.hashCode == malattiaId || int.tryParse(doc.id) == malattiaId) {
-        final data = doc.data() as Map<String, dynamic>;
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == malattiaId || doc.id.hashCode == malattiaId || int.tryParse(doc.id) == malattiaId) {
         List<dynamic> somministrazioni = data['somministrazioni'] ?? [];
         return somministrazioni.map((s) => SomministrazioneMedicina.fromMap(s as Map<String, dynamic>)).toList();
       }

@@ -164,12 +164,16 @@ class SomministrazioneMedicina {
   final int malattiaId;
   final String ora;
   final int medicinaleId;
+  final String dose;
+  final int frequenzaOre;
 
   SomministrazioneMedicina({
     this.id,
     required this.malattiaId,
     required this.ora,
     required this.medicinaleId,
+    required this.dose,
+    required this.frequenzaOre,
   });
 
   Map<String, dynamic> toMap() {
@@ -178,6 +182,8 @@ class SomministrazioneMedicina {
       'malattiaId': malattiaId,
       'ora': ora,
       'medicinaleId': medicinaleId,
+      'dose': dose,
+      'frequenzaOre': frequenzaOre,
     };
   }
 
@@ -187,6 +193,8 @@ class SomministrazioneMedicina {
       malattiaId: map['malattiaId'] is int ? map['malattiaId'] : int.parse(map['malattiaId'].toString()),
       ora: map['ora'].toString(),
       medicinaleId: map['medicinaleId'] is int ? map['medicinaleId'] : int.parse(map['medicinaleId'].toString()),
+      dose: map['dose']?.toString() ?? '',
+      frequenzaOre: map['frequenzaOre'] is int ? map['frequenzaOre'] : (map['frequenzaOre'] != null ? int.parse(map['frequenzaOre'].toString()) : 8),
     );
   }
 }

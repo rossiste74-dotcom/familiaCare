@@ -87,31 +87,25 @@ class _HomeScreenState extends State<HomeScreen> {
           print('    Medicinale trovato: ${med.nome}, frequenza: ${med.frequenza}');
           
           // Calcola prossima somministrazione
-          RegExp regex = RegExp(r'\d+');
-          Match? match = regex.firstMatch(med.frequenza);
-          if (match != null) {
-            int oreFrequenza = int.parse(match.group(0)!);
-            DateTime prossima = dataSomm.add(Duration(hours: oreFrequenza));
-            print('    Prossima somministrazione: $prossima');
-            print('    Ora attuale: ${DateTime.now()}');
-            print('    È nel futuro? ${prossima.isAfter(DateTime.now())}');
-            print('    È entro 6 ore? ${prossima.isBefore(DateTime.now().add(Duration(hours: 6)))}');
-            
-            // Se è nelle prossime 6 ore
-            if (prossima.isAfter(DateTime.now()) && 
-                prossima.isBefore(DateTime.now().add(Duration(hours: 6)))) {
-              prossime.add({
-                'malattia': malattia,
-                'medicinale': med,
-                'ora': prossima,
-                'personaId': malattia.personaId,
-              });
-              print('    ✓ AGGIUNTA alle prossime!');
-            } else {
-              print('    ✗ NON aggiunta (fuori finestra 6 ore)');
-            }
+          DateTime prossima = dataSomm.add(Duration(hours: somm.frequenzaOre));
+          print('    Prossima somministrazione: $prossima');
+          print('    Ora attuale: ${DateTime.now()}');
+          print('    È nel futuro? ${prossima.isAfter(DateTime.now())}');
+          print('    È entro 6 ore? ${prossima.isBefore(DateTime.now().add(Duration(hours: 6)))}');
+          
+          // Se è nelle prossime 6 ore
+          if (prossima.isAfter(DateTime.now()) && 
+              prossima.isBefore(DateTime.now().add(Duration(hours: 6)))) {
+            prossime.add({
+              'malattia': malattia,
+              'medicinale': med,
+              'ora': prossima,
+              'personaId': malattia.personaId,
+              'dose': somm.dose,
+            });
+            print('    ✓ AGGIUNTA alle prossime!');
           } else {
-            print('    Frequenza non valida (nessun numero trovato)');
+            print('    ✗ NON aggiunta (fuori finestra 6 ore)');
           }
         } catch (e) {
           // Log dell'errore per debugging

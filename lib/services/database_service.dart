@@ -61,6 +61,15 @@ class DatabaseService {
     return 1;
   }
 
+  Future<Persona?> getPersonaById(int id) async {
+    List<Persona> persone = await getPersone();
+    try {
+      return persone.firstWhere((p) => p.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
   // Medicinali
   Future<int> insertMedicinale(Medicinale medicinale) async {
     final prefs = await SharedPreferences.getInstance();
@@ -71,7 +80,7 @@ class DatabaseService {
       id: newId,
       nome: medicinale.nome,
       descrizione: medicinale.descrizione,
-      frequenza: medicinale.frequenza,
+      fasceDose: medicinale.fasceDose,
     );
     
     medicinali.add(medicinale);
@@ -238,6 +247,8 @@ class DatabaseService {
       malattiaId: somministrazione.malattiaId,
       ora: somministrazione.ora,
       medicinaleId: somministrazione.medicinaleId,
+      dose: somministrazione.dose,
+      frequenzaOre: somministrazione.frequenzaOre,
     );
     
     List<SomministrazioneMedicina> nuoveSomministrazioni = List.from(malattia.somministrazioni);

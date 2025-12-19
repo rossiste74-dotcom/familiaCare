@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import '../models/scheduled_reminder.dart';
 import '../models/malattia.dart';
+import '../models/persona.dart';
 import '../services/reminder_service.dart';
 import '../services/database_service.dart';
 import '../widgets/simple_calendar.dart';
@@ -335,100 +336,246 @@ class _RemindersScreenState extends State<RemindersScreen> with SingleTickerProv
                 ? Colors.orange[50]!
                 : Colors.white;
 
-    return Card(
-      color: cardColor,
-      elevation: reminder.completed ? 1 : 2,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: reminder.completed
-              ? Colors.grey
-              : isOverdue
-                  ? Colors.red
-                  : const Color(0xFFFF8C42),
-          child: Icon(
-            reminder.completed
-                ? Icons.check
-                : Icons.medication,
-            color: Colors.white,
-          ),
-        ),
-        title: Text(
-          reminder.medicineName,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            decoration: reminder.completed ? TextDecoration.lineThrough : null,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              DateFormat('HH:mm').format(reminder.scheduledTime),
-              style: TextStyle(
-                fontSize: 16,
-                color: isOverdue ? Colors.red : Color(0xFF6B3410),
+    return FutureBuilder<Map<String, String?>>(
+      future: _getPersonaAndMalattiaNames(reminder.malattiaId),
+      builder: (context, snapshot) {
+        String? personaName = snapshot.data?['persona'];
+        String? malattiaNome = snapshot.data?['malattia'];
+
+        return Card(
+          color: cardColor,
+          elevation: reminder.completed ? 1 : 2,
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: reminder.completed
+                  ? Colors.grey
+                  : isOverdue
+                      ? Colors.red
+                      : const Color(0xFFFF8C42),
+              child: Icon(
+                reminder.completed
+                    ? Icons.check
+                    : Icons.medication,
+                color: Colors.white,
               ),
             ),
-            if (reminder.notes?.isNotEmpty ?? false)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  reminder.notes!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                    color: Colors.grey[600],
-                  ),
-                ),
+            title: Text(
+              reminder.medicineName,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                decoration: reminder.completed ? TextDecoration.lineThrough : null,
               ),
-            if (isOverdue)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'In ritardo',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.red,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        trailing: reminder.completed
-            ? const Icon(Icons.check_circle, color: Colors.green)
-            : IconButton(
-                icon: const Icon(Icons.check_circle_outline),
-                color: const Color(0xFF6B3410),
-                onPressed: () async {
-                  await _reminderService.completeReminder(reminder.id);
-                  setState(() {});
-                  if (!mounted) return;
-                  
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Reminder completato'),
-                      backgroundColor: Colors.green,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.access_time, size: 14, color: isOverdue ? Colors.red : Color(0xFF6B3410)),
+                    const SizedBox(width: 4),
+                    Text(
+                      DateFormat('HH:mm').format(reminder.scheduledTime),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: isOverdue ? Colors.red : Color(0xFF6B3410),
+                      ),
                     ),
-                  );
-                },
-              ),
-        onTap: () async {
-          Malattia? malattia = await _dbService.getMalattiaById(reminder.malattiaId);
-          if (malattia != null) {
-            if (!mounted) return;
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MalattiaDetailScreen(malattia: malattia),
-              ),
-            );
-          }
-        },
-      ),
+                  ],
+                ),
+                if (personaName != null) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.person, size: 14, color: Colors.grey[600]),
+                      const SizedBox(width: 4),
+                      Text(
+                        personaName,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (malattiaNome != null) ...[
+                        Text(' - ', style: TextStyle(color: Colors.grey[600])),
+                        Flexible(
+                          child: Text(
+                            malattiaNome,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                              fontStyle: FontStyle.italic,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+                if (reminder.notes?.isNotEmpty ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      reminder.notes!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ),
+                if (isOverdue)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'In ritardo',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            trailing: reminder.completed
+                ? IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    color: Colors.red,
+                    tooltip: 'Elimina',
+                    onPressed: () async {
+                      bool? confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Elimina reminder'),
+                          content: const Text('Sei sicuro di voler eliminare questo reminder?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Annulla'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                              ),
+                              child: const Text('Elimina'),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (confirm == true) {
+                        await _reminderService.deleteReminder(reminder.id);
+                        setState(() {});
+                        if (!mounted) return;
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Reminder eliminato'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    },
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.check_circle_outline),
+                        color: const Color(0xFF6B3410),
+                        tooltip: 'Completa',
+                        onPressed: () async {
+                          await _reminderService.completeReminder(reminder.id);
+                          setState(() {});
+                          if (!mounted) return;
+                          
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Reminder completato'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        color: Colors.red,
+                        tooltip: 'Elimina',
+                        onPressed: () async {
+                          bool? confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Elimina reminder'),
+                              content: const Text('Sei sicuro di voler eliminare questo reminder?'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context, false),
+                                  child: const Text('Annulla'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(context, true),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                  ),
+                                  child: const Text('Elimina'),
+                                ),
+                              ],
+                            ),
+                          );
+
+                          if (confirm == true) {
+                            await _reminderService.deleteReminder(reminder.id);
+                            setState(() {});
+                            if (!mounted) return;
+                            
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Reminder eliminato'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+            onTap: () async {
+              Malattia? malattia = await _dbService.getMalattiaById(reminder.malattiaId);
+              if (malattia != null) {
+                if (!mounted) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MalattiaDetailScreen(malattia: malattia),
+                  ),
+                );
+              }
+            },
+          ),
+        );
+      },
     );
+  }
+
+  Future<Map<String, String?>> _getPersonaAndMalattiaNames(String malattiaId) async {
+    try {
+      Malattia? malattia = await _dbService.getMalattiaById(malattiaId);
+      if (malattia != null) {
+        Persona? persona = await _dbService.getPersonaById(malattia.personaId);
+        return {
+          'persona': persona?.nome,
+          'malattia': malattia.nome,
+        };
+      }
+    } catch (e) {
+      print('Errore recupero persona/malattia: $e');
+    }
+    return {'persona': null, 'malattia': null};
   }
 
   String _formatDateHeader(DateTime date) {

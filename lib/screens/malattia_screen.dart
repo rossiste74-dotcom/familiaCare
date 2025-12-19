@@ -206,6 +206,8 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                       malattiaId: malattiaId,
                       ora: s['ora'],
                       medicinaleId: s['medicinaleId'],
+                      dose: s['dose'] ?? '',
+                      frequenzaOre: s['frequenzaOre'] ?? 0,
                     ));
                   }
 
@@ -223,33 +225,28 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
 
   String _getOreProssimaAssunzione(SomministrazioneMedicina somministrazione) {
     try {
-      Medicinale medicinale = _medicinali.firstWhere((m) => m.id == somministrazione.medicinaleId);
-      // Estrae le ore dalla frequenza (es. "Ogni 6 ore" -> 6)
-      RegExp regex = RegExp(r'\d+');
-      Match? match = regex.firstMatch(medicinale.frequenza);
-      if (match != null) {
-        int oreFrequenza = int.parse(match.group(0)!);
-        // Calcola le ore dalla somministrazione
-        DateTime now = DateTime.now();
-        // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
-        try {
-          DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
-          DateTime dataSomministrazione = format.parse(somministrazione.ora);
-          DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
-          Duration differenza = prossimaSomministrazione.difference(now);
-          
-          if (differenza.isNegative) {
-            return 'Scaduta';
-          } else {
-            int ore = differenza.inHours;
-            int minuti = differenza.inMinutes % 60;
-            return '${ore}h ${minuti}m';
-          }
-        } catch (e) {
-          return '-';
+      // Usa la frequenza salvata nella somministrazione
+      int oreFrequenza = somministrazione.frequenzaOre;
+      
+      // Calcola le ore dalla somministrazione
+      DateTime now = DateTime.now();
+      // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
+      try {
+        DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
+        DateTime dataSomministrazione = format.parse(somministrazione.ora);
+        DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
+        Duration differenza = prossimaSomministrazione.difference(now);
+        
+        if (differenza.isNegative) {
+          return 'Scaduta';
+        } else {
+          int ore = differenza.inHours;
+          int minuti = differenza.inMinutes % 60;
+          return '${ore}h ${minuti}m';
         }
+      } catch (e) {
+        return '-';
       }
-      return '-';
     } catch (e) {
       return '-';
     }

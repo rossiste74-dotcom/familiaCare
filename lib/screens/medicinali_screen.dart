@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/medicinale.dart';
 import '../services/database_service.dart';
+import 'medicinale_fasce_screen.dart';
 
 class MedicinaliScreen extends StatefulWidget {
   const MedicinaliScreen({super.key});
@@ -77,64 +78,21 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
   }
 
   Future<void> _showAddMedicinaleDialog([Medicinale? medicinale]) async {
-    final TextEditingController nomeController = TextEditingController(text: medicinale?.nome);
-    final TextEditingController descrizioneController = TextEditingController(text: medicinale?.descrizione);
-    final TextEditingController frequenzaController = TextEditingController(text: medicinale?.frequenza);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(medicinale == null ? 'Aggiungi medicinale' : 'Modifica medicinale'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nomeController,
-              decoration: InputDecoration(labelText: 'Nome'),
-            ),
-            TextField(
-              controller: descrizioneController,
-              decoration: InputDecoration(labelText: 'Descrizione'),
-            ),
-            TextField(
-              controller: frequenzaController,
-              decoration: InputDecoration(labelText: 'Frequenza di somministrazione'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Annulla'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (nomeController.text.isNotEmpty &&
-                  descrizioneController.text.isNotEmpty &&
-                  frequenzaController.text.isNotEmpty) {
-                if (medicinale == null) {
-                  await _dbService.insertMedicinale(Medicinale(
-                    nome: nomeController.text,
-                    descrizione: descrizioneController.text,
-                    frequenza: frequenzaController.text,
-                  ));
-                } else {
-                  await _dbService.updateMedicinale(Medicinale(
-                    id: medicinale.id,
-                    nome: nomeController.text,
-                    descrizione: descrizioneController.text,
-                    frequenza: frequenzaController.text,
-                  ));
-                }
-                Navigator.pop(context);
-                _loadMedicinali();
-              }
-            },
-            child: Text('Salva'),
-          ),
-        ],
+    final result = await Navigator.push<Medicinale>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MedicinaleFasceScreen(medicinale: medicinale),
       ),
     );
+
+    if (result != null) {
+      if (medicinale == null) {
+        await _dbService.insertMedicinale(result);
+      } else {
+        await _dbService.updateMedicinale(result);
+      }
+      _loadMedicinali();
+    }
   }
 
   @override
@@ -154,7 +112,9 @@ class _MedicinaliScreenState extends State<MedicinaliScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Descrizione: ${medicinale.descrizione}'),
-                        Text('Frequenza: ${medicinale.frequenza}'),
+                        Text(medicinale.fasceDose.isEmpty 
+                          ? 'Nessuna fascia di età configurata' 
+                          : '${medicinale.fasceDose.length} fasce di età configurate'),
                       ],
                     ),
                     trailing: Row(
