@@ -154,7 +154,7 @@ class MisurazioneFebbre {
       id: map['id'],
       malattiaId: map['malattiaId'],
       ora: map['ora'],
-      valore: map['valore'],
+      valore: (map['valore'] as num).toDouble(),
     );
   }
 }
