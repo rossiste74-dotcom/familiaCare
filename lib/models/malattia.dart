@@ -183,10 +183,10 @@ class SomministrazioneMedicina {
 
   factory SomministrazioneMedicina.fromMap(Map<String, dynamic> map) {
     return SomministrazioneMedicina(
-      id: map['id'],
-      malattiaId: map['malattiaId'],
-      ora: map['ora'],
-      medicinaleId: map['medicinaleId'],
+      id: map['id'] is int ? map['id'] : (map['id'] != null ? int.tryParse(map['id'].toString()) : null),
+      malattiaId: map['malattiaId'] is int ? map['malattiaId'] : int.parse(map['malattiaId'].toString()),
+      ora: map['ora'].toString(),
+      medicinaleId: map['medicinaleId'] is int ? map['medicinaleId'] : int.parse(map['medicinaleId'].toString()),
     );
   }
 }

@@ -89,7 +89,8 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           }
         } catch (e) {
-          // Ignora errori di parsing
+          // Log dell'errore per debugging
+          print('Errore parsing somministrazione: $e');
         }
       }
     }
