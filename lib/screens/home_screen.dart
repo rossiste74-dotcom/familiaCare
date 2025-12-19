@@ -60,12 +60,16 @@ class _HomeScreenState extends State<HomeScreen> {
     
     print('=== DEBUG: Calcolo prossime somministrazioni ===');
     print('Numero malattie in corso: ${_getMalattieInCorso().length}');
+    print('Numero medicinali caricati: ${_medicinali.length}');
+    for (var med in _medicinali) {
+      print('  - Medicinale: id=${med.id}, nome=${med.nome}, frequenza=${med.frequenza}');
+    }
     
     for (var malattia in _getMalattieInCorso()) {
       print('Malattia: ${malattia.nome}, Somministrazioni: ${malattia.somministrazioni.length}');
       
       for (var somm in malattia.somministrazioni) {
-        print('  - Somministrazione: ora=${somm.ora}, medicinaleId=${somm.medicinaleId}');
+        print('  - Somministrazione: ora=${somm.ora}, medicinaleId=${somm.medicinaleId} (type: ${somm.medicinaleId.runtimeType})');
         
         try {
           DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
@@ -74,7 +78,10 @@ class _HomeScreenState extends State<HomeScreen> {
           
           // Trova il medicinale
           Medicinale? med = _medicinali.firstWhere(
-            (m) => m.id == somm.medicinaleId,
+            (m) {
+              print('      Confronto: m.id=${m.id} (type: ${m.id.runtimeType}) vs somm.medicinaleId=${somm.medicinaleId} (type: ${somm.medicinaleId.runtimeType})');
+              return m.id == somm.medicinaleId;
+            },
             orElse: () => Medicinale(nome: 'Sconosciuto', descrizione: '', frequenza: ''),
           );
           print('    Medicinale trovato: ${med.nome}, frequenza: ${med.frequenza}');
