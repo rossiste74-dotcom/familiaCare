@@ -58,17 +58,26 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>> _getProssimeSomministrazioni() {
     List<Map<String, dynamic>> prossime = [];
     
+    print('=== DEBUG: Calcolo prossime somministrazioni ===');
+    print('Numero malattie in corso: ${_getMalattieInCorso().length}');
+    
     for (var malattia in _getMalattieInCorso()) {
+      print('Malattia: ${malattia.nome}, Somministrazioni: ${malattia.somministrazioni.length}');
+      
       for (var somm in malattia.somministrazioni) {
+        print('  - Somministrazione: ora=${somm.ora}, medicinaleId=${somm.medicinaleId}');
+        
         try {
           DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
           DateTime dataSomm = format.parse(somm.ora);
+          print('    Data parsed: $dataSomm');
           
           // Trova il medicinale
           Medicinale? med = _medicinali.firstWhere(
             (m) => m.id == somm.medicinaleId,
             orElse: () => Medicinale(nome: 'Sconosciuto', descrizione: '', frequenza: ''),
           );
+          print('    Medicinale trovato: ${med.nome}, frequenza: ${med.frequenza}');
           
           // Calcola prossima somministrazione
           RegExp regex = RegExp(r'\d+');
@@ -76,6 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
           if (match != null) {
             int oreFrequenza = int.parse(match.group(0)!);
             DateTime prossima = dataSomm.add(Duration(hours: oreFrequenza));
+            print('    Prossima somministrazione: $prossima');
+            print('    Ora attuale: ${DateTime.now()}');
+            print('    È nel futuro? ${prossima.isAfter(DateTime.now())}');
+            print('    È entro 6 ore? ${prossima.isBefore(DateTime.now().add(Duration(hours: 6)))}');
             
             // Se è nelle prossime 6 ore
             if (prossima.isAfter(DateTime.now()) && 
@@ -86,7 +99,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 'ora': prossima,
                 'personaId': malattia.personaId,
               });
+              print('    ✓ AGGIUNTA alle prossime!');
+            } else {
+              print('    ✗ NON aggiunta (fuori finestra 6 ore)');
             }
+          } else {
+            print('    Frequenza non valida (nessun numero trovato)');
           }
         } catch (e) {
           // Log dell'errore per debugging
@@ -94,6 +112,8 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
     }
+    
+    print('Totale prossime somministrazioni trovate: ${prossime.length}');
     
     // Ordina per ora
     prossime.sort((a, b) => (a['ora'] as DateTime).compareTo(b['ora'] as DateTime));
