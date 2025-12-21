@@ -79,6 +79,7 @@ class FirebaseDatabaseService extends DatabaseService {
       'nome': medicinale.nome,
       'descrizione': medicinale.descrizione,
       'fasceDose': medicinale.fasceDose.map((f) => f.toMap()).toList(),
+      'categoria': medicinale.categoria,
       'createdAt': FieldValue.serverTimestamp(),
     });
     
@@ -101,6 +102,7 @@ class FirebaseDatabaseService extends DatabaseService {
         nome: data['nome'] ?? '',
         descrizione: data['descrizione'] ?? '',
         fasceDose: (data['fasceDose'] as List<dynamic>?)?.map((f) => DoseFasciaEta.fromMap(f)).toList() ?? [],
+        categoria: data['categoria'] ?? 'Altro',
       );
     }).toList();
   }
@@ -130,6 +132,7 @@ class FirebaseDatabaseService extends DatabaseService {
           'nome': medicinale.nome,
           'descrizione': medicinale.descrizione,
           'fasceDose': medicinale.fasceDose.map((f) => f.toMap()).toList(),
+          'categoria': medicinale.categoria,
         });
         break;
       }

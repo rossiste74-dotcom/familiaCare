@@ -35,6 +35,7 @@ class Medicinale {
   final String nome;
   final String descrizione;
   final List<DoseFasciaEta> fasceDose;
+  final String categoria; // Categoria della medicina (Antipiretico, Antibiotico, etc.)
   
   // Campo legacy per retrocompatibilità
   final String? frequenza;
@@ -44,6 +45,7 @@ class Medicinale {
     required this.nome,
     required this.descrizione,
     List<DoseFasciaEta>? fasceDose,
+    this.categoria = 'Altro',
     this.frequenza,
   }) : fasceDose = fasceDose ?? [];
 
@@ -53,6 +55,7 @@ class Medicinale {
       'nome': nome,
       'descrizione': descrizione,
       'fasceDose': fasceDose.map((f) => f.toMap()).toList(),
+      'categoria': categoria,
       'frequenza': frequenza,
     };
   }
@@ -65,6 +68,7 @@ class Medicinale {
       fasceDose: map['fasceDose'] != null
           ? (map['fasceDose'] as List).map((f) => DoseFasciaEta.fromMap(f)).toList()
           : [],
+      categoria: map['categoria'] ?? 'Altro',
       frequenza: map['frequenza'],
     );
   }

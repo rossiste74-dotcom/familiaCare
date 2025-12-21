@@ -16,6 +16,17 @@ class _MedicinaleFasceScreenState extends State<MedicinaleFasceScreen> {
   final TextEditingController _nomeController = TextEditingController();
   final TextEditingController _descrizioneController = TextEditingController();
   List<DoseFasciaEta> _fasce = [];
+  String _categoriaSelezionata = 'Altro';
+  
+  final List<String> _categorie = [
+    'Antipiretico',
+    'Antibiotico',
+    'Antidolorifico',
+    'Antitussivo',
+    'Antistaminico',
+    'Antiemetico',
+    'Altro',
+  ];
 
   @override
   void initState() {
@@ -24,6 +35,7 @@ class _MedicinaleFasceScreenState extends State<MedicinaleFasceScreen> {
       _nomeController.text = widget.medicinale!.nome;
       _descrizioneController.text = widget.medicinale!.descrizione;
       _fasce = List.from(widget.medicinale!.fasceDose);
+      _categoriaSelezionata = widget.medicinale!.categoria;
     }
   }
 
@@ -74,6 +86,7 @@ class _MedicinaleFasceScreenState extends State<MedicinaleFasceScreen> {
       nome: _nomeController.text,
       descrizione: _descrizioneController.text,
       fasceDose: _fasce,
+      categoria: _categoriaSelezionata,
     );
 
     Navigator.pop(context, medicinale);
@@ -111,6 +124,23 @@ class _MedicinaleFasceScreenState extends State<MedicinaleFasceScreen> {
                 border: OutlineInputBorder(),
               ),
               maxLines: 3,
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: _categoriaSelezionata,
+              decoration: const InputDecoration(
+                labelText: 'Categoria',
+                border: OutlineInputBorder(),
+              ),
+              items: _categorie.map((cat) => DropdownMenuItem(
+                value: cat,
+                child: Text(cat),
+              )).toList(),
+              onChanged: (value) {
+                setState(() {
+                  _categoriaSelezionata = value ?? 'Altro';
+                });
+              },
             ),
             const SizedBox(height: 24),
             Row(

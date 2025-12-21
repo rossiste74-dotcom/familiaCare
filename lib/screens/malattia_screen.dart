@@ -1,4 +1,3 @@
-// ignore_for_file: library_private_types_in_public_api
 import 'package:flutter/material.dart';
 import '../models/malattia.dart';
 import '../models/persona.dart';
@@ -41,7 +40,6 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
   Future<void> _deleteMalattia(Malattia malattia) async {
     String nomePersona = _getPersonaNome(malattia.personaId);
     
-    if (!mounted) return;
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -87,7 +85,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
 
     if (confirm == true) {
       await _dbService.deleteMalattia(malattia.id!);
-      if (!mounted) return;
+      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${malattia.nome} eliminata con successo'),
@@ -128,7 +126,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<Persona>(
-                  value: selectedPersona,
+                  initialValue: selectedPersona,
                   decoration: InputDecoration(labelText: 'Persona'),
                   items: _persone.map((p) => DropdownMenuItem(
                     value: p,
@@ -206,8 +204,8 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                       malattiaId: malattiaId,
                       ora: s['ora'],
                       medicinaleId: s['medicinaleId'],
-                      dose: s['dose'] ?? '',
-                      frequenzaOre: s['frequenzaOre'] ?? 0,
+                      dose: s['dose'] ?? '1 compressa',
+                      frequenzaOre: s['frequenzaOre'] ?? 8,
                     ));
                   }
 
@@ -225,28 +223,34 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
 
   String _getOreProssimaAssunzione(SomministrazioneMedicina somministrazione) {
     try {
-      // Usa la frequenza salvata nella somministrazione
-      int oreFrequenza = somministrazione.frequenzaOre;
-      
-      // Calcola le ore dalla somministrazione
-      DateTime now = DateTime.now();
-      // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
-      try {
-        DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
-        DateTime dataSomministrazione = format.parse(somministrazione.ora);
-        DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
-        Duration differenza = prossimaSomministrazione.difference(now);
-        
-        if (differenza.isNegative) {
-          return 'Scaduta';
-        } else {
-          int ore = differenza.inHours;
-          int minuti = differenza.inMinutes % 60;
-          return '${ore}h ${minuti}m';
+      Medicinale medicinale = _medicinali.firstWhere((m) => m.id == somministrazione.medicinaleId);
+      // Estrae le ore dalla frequenza (es. "Ogni 6 ore" -> 6)
+      if (medicinale.frequenza == null) return 'N/A';
+      RegExp regex = RegExp(r'\d+');
+      Match? match = regex.firstMatch(medicinale.frequenza!);
+      if (match != null) {
+        int oreFrequenza = int.parse(match.group(0)!);
+        // Calcola le ore dalla somministrazione
+        DateTime now = DateTime.now();
+        // Parse dell'ora della somministrazione (formato: "dd/MM/yyyy HH:mm")
+        try {
+          DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
+          DateTime dataSomministrazione = format.parse(somministrazione.ora);
+          DateTime prossimaSomministrazione = dataSomministrazione.add(Duration(hours: oreFrequenza));
+          Duration differenza = prossimaSomministrazione.difference(now);
+          
+          if (differenza.isNegative) {
+            return 'Scaduta';
+          } else {
+            int ore = differenza.inHours;
+            int minuti = differenza.inMinutes % 60;
+            return '${ore}h ${minuti}m';
+          }
+        } catch (e) {
+          return '-';
         }
-      } catch (e) {
-        return '-';
       }
+      return '-';
     } catch (e) {
       return '-';
     }
@@ -375,22 +379,22 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _malattie.isEmpty
-          ? const Center(child: Text('Nessuna malattia inserita'))
+          ? Center(child: Text('Nessuna malattia inserita'))
           : ListView.builder(
               itemCount: _malattie.length,
               itemBuilder: (context, index) {
                 final malattia = _malattie[index];
                 String nomePersona = _getPersonaNome(malattia.personaId);
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: const Color(0xFFFF8C42),
+                      backgroundColor: Color(0xFFFF8C42),
                       child: Text(nomePersona.isNotEmpty ? nomePersona[0].toUpperCase() : '?'),
                     ),
                     title: Row(
                       children: [
-                        Expanded(child: Text(malattia.nome, style: const TextStyle(fontWeight: FontWeight.bold))),
+                        Expanded(child: Text(malattia.nome, style: TextStyle(fontWeight: FontWeight.bold))),
                         Text(nomePersona, style: TextStyle(fontSize: 14, color: Colors.grey[900])),
                       ],
                     ),
@@ -399,10 +403,10 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                       children: [
                         Text('Inizio: ${malattia.dataInizio}'),
                         Text('Fine: ${malattia.dataFine ?? "In corso"}'),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _buildTendenzaFebbre(malattia),
                         _buildMiniGraficoFebbre(malattia),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         _buildUltimoMedicinale(malattia),
                       ],
                     ),
@@ -413,7 +417,7 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
                           icon: Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _deleteMalattia(malattia),
                         ),
-                        const Icon(Icons.arrow_forward_ios),
+                        Icon(Icons.arrow_forward_ios),
                       ],
                     ),
                     onTap: () async {
@@ -431,8 +435,8 @@ class _MalattiaScreenState extends State<MalattiaScreen> {
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddMalattiaDialog,
-        backgroundColor: const Color(0xFFFF8C42),
-        child: const Icon(Icons.add),
+        backgroundColor: Color(0xFFFF8C42),
+        child: Icon(Icons.add),
       ),
     );
   }

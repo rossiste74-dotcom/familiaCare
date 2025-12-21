@@ -19,6 +19,13 @@ App Flutter PWA intelligente per la gestione completa della salute familiare con
 - 🎯 **Schedulazione Intelligente**: Calcolo automatico orari e date per assunzione farmaci
 - ⚕️ **Ciclo Vita Malattie**: Possibilità di terminare malattie con data fine specifica
 
+### 📊 Grafico Febbre Intelligente (NUOVO v1.2.0)
+- 🎨 **Visualizzazione Medicine**: Legenda colorata con nomi antipiretici e antibiotici
+- 📍 **Marker Somministrazioni**: Pallini colorati sul grafico che segnano quando è stata assunta la medicina
+- 🏥 **Filtraggio per Categoria**: Mostra solo antipiretici e antibiotici nel grafico
+- 📝 **Categorizzazione Medicinali**: Dropdown per classificare farmaci (Antipiretico, Antibiotico, Antidolorifico, etc.)
+- 🔗 **Correlazione Febbre-Medicina**: Visualizza facilmente la relazione tra temperatura e assunzione farmaci
+
 ### 🔐 Sicurezza & Cloud
 - ✅ **Autenticazione Firebase**: Login sicuro multi-utente
 - ✅ **Sincronizzazione Cloud**: Dati salvati su Firebase Firestore
@@ -95,14 +102,20 @@ flutter run -d chrome
 
 ### Workflow Completo
 1. **Persone**: Aggiungi membri della famiglia con data di nascita
-2. **Medicinali**: Inserisci farmaci disponibili (opzionale per reminder automatici)
+2. **Medicinali**: Inserisci farmaci disponibili
+   - **NUOVO**: Seleziona la categoria (Antipiretico, Antibiotico, Antidolorifico, etc.)
+   - Antipiretici e antibiotici appariranno nel grafico febbre
 3. **Malattie**: Crea malattia associata a una persona
 4. **Dettaglio Malattia**: 
    - Aggiungi descrizioni e note
    - Inserisci terapie (es. "Tachipirina 500mg ogni 6 ore per 3 giorni")
    - L'app genererà **automaticamente** i reminder programmati
-   - Aggiungi misurazioni febbre e visualizza il grafico
-   - Registra somministrazioni medicinali
+   - **NUOVO GRAFICO**: 
+     - Aggiungi misurazioni febbre
+     - Registra somministrazioni medicinali
+     - Visualizza il **grafico con legenda colorata** delle medicine
+     - I **marker colorati** mostrano quando è stata assunta ogni medicina
+     - **Correlazione visuale** tra temperatura e somministrazioni
 5. **Reminder**: Visualizza promemoria nella schermata dedicata
    - Tab **Oggi**: Reminder di oggi con check completamento
    - Tab **Prossimi**: Tutti i reminder futuri
@@ -143,6 +156,26 @@ flutter run -d chrome
 - **Scheduling Flessibile**: Supporta "ogni X ore" e "X volte al giorno"
 - **Date Range**: Genera promemoria per tutta la durata della terapia
 - **Notifiche**: Badge e visualizzazione calendario con eventi
+
+### Grafico Febbre Intelligente (v1.2.0)
+- **Palette Colori**: 8 colori distinti per differenziare le medicine
+- **Legenda Dinamica**: Mostra solo medicinali effettivamente somministrati
+- **Marker Colorati**: Pallini con bordo colorato indicano somministrazioni
+- **Mapping Temporale**: Associa somministrazioni al momento più vicino nel grafico (entro 3 ore)
+- **Filtraggio Categorie**: Visualizza solo antipiretici e antibiotici
+- **Correlazione Visuale**: Facile identificazione della relazione febbre-farmaco
+
+### Categorizzazione Medicinali
+- **7 Categorie Predefinite**:
+  - 🔴 Antipiretico (Tachipirina, Ibuprofene, Paracetamolo)
+  - 🔵 Antibiotico (Amoxicillina, Azitromicina, Flemoxina)
+  - 🟢 Antidolorifico (Aspirina, Ketoprofene)
+  - 🟠 Antitussivo (Bisolvon, Tachipirin tosse)
+  - 🟣 Antistaminico (Istamin, Polaramine)
+  - 🟡 Antiemetico (Motilium, Plasil)
+  - ⚪ Altro (Categoria generica)
+- **Dropdown Interfaccia**: Selezione facile durante creazione/modifica medicinale
+- **Persistenza Firebase**: Salvataggio automatico della categoria in cloud
 
 ### Persistenza Dati
 - **Firebase Firestore** per utenti autenticati (priorità)
@@ -204,7 +237,15 @@ Progetto open source - Usa liberamente
 
 ## 🆕 Changelog
 
-### v1.1.0 (Dicembre 2025) - CURRENT
+### v1.2.0 (Dicembre 2025) - CURRENT
+- 🎨 **Grafico Febbre Intelligente**: Legenda colorata con antipiretici e antibiotici
+- 📍 **Marker Somministrazioni**: Pallini colorati sul grafico per segnare l'assunzione medicine
+- 🏥 **Categorizzazione Medicinali**: 7 categorie predefinite (Antipiretico, Antibiotico, etc.)
+- 🔗 **Correlazione Visuale**: Facile visualizzazione relazione febbre-farmaco
+- 📊 **Filtraggio Intelligente**: Mostra solo categorie rilevanti nel grafico
+- 🎯 **Mapping Temporale**: Associazione automatica somministrazioni a temperature
+
+### v1.1.0 (Dicembre 2025)
 - ✨ **Sistema Regole Terapia**: 11 regole predefinite + creazione personalizzata
 - ⏰ **Reminder Automatici**: Generazione automatica da testo terapia
 - 📅 **Calendario Reminder**: Vista organizzata Oggi/Prossimi/Calendario

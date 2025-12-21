@@ -690,6 +690,23 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     }
   }
 
+  // Mappa dei colori per le medicine
+  static const List<Color> _coloriMedicine = [
+    Color(0xFFE74C3C), // Rosso
+    Color(0xFF3498DB), // Blu
+    Color(0xFF2ECC71), // Verde
+    Color(0xFFF39C12), // Arancione scuro
+    Color(0xFF9B59B6), // Viola
+    Color(0xFF1ABC9C), // Turchese
+    Color(0xFFE67E22), // Arancione
+    Color(0xFF34495E), // Grigio scuro
+  ];
+
+  Color _getColorMedicina(int medicinaleId, List<int> idMedicineUniche) {
+    int index = idMedicineUniche.indexOf(medicinaleId);
+    return _coloriMedicine[index % _coloriMedicine.length];
+  }
+
   Widget _buildGraficoFebbre() {
     if (_misurazioni.isEmpty) {
       return SizedBox.shrink();
@@ -698,6 +715,14 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     // Ordina le misurazioni per data/ora
     List<MisurazioneFebbre> misurazioniOrdinate = List.from(_misurazioni);
     
+    // Estrai gli ID unici dei medicinali
+    List<int> idMedicineUniche = [];
+    for (var somm in _somministrazioni) {
+      if (!idMedicineUniche.contains(somm.medicinaleId)) {
+        idMedicineUniche.add(somm.medicinaleId);
+      }
+    }
+
     // Crea i punti per il grafico
     List<FlSpot> spots = [];
     for (int i = 0; i < misurazioniOrdinate.length; i++) {
@@ -707,74 +732,186 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
     double minY = misurazioniOrdinate.map((m) => m.valore).reduce((a, b) => a < b ? a : b) - 0.5;
     double maxY = misurazioniOrdinate.map((m) => m.valore).reduce((a, b) => a > b ? a : b) + 0.5;
 
-    return Container(
-      height: 200,
-      padding: EdgeInsets.only(right: 16, top: 16),
-      child: LineChart(
-        LineChartData(
-          gridData: FlGridData(show: true),
-          titlesData: FlTitlesData(
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  return Text('${value.toStringAsFixed(1)}°', style: TextStyle(fontSize: 10));
-                },
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 30,
-                getTitlesWidget: (value, meta) {
-                  int index = value.toInt();
-                  if (index >= 0 && index < misurazioniOrdinate.length) {
-                    return Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        misurazioniOrdinate[index].ora.split(' ').last,
-                        style: TextStyle(fontSize: 9),
+    // Crea i dati per visualizzare i marker delle somministrazioni
+    // FILTRO: mostra solo antipiretici e antibiotici
+    Map<int, List<int>> sommPerMedicine = {};
+    for (var somm in _somministrazioni) {
+      // Verifica la categoria della medicina
+      Medicinale? med;
+      try {
+        med = _medicinali.firstWhere((m) => m.id == somm.medicinaleId);
+      } catch (e) {
+        continue;
+      }
+      
+      // Mostra solo antipiretici e antibiotici
+      if (med.categoria != 'Antipiretico' && med.categoria != 'Antibiotico') {
+        continue;
+      }
+      
+      if (!sommPerMedicine.containsKey(somm.medicinaleId)) {
+        sommPerMedicine[somm.medicinaleId] = [];
+      }
+      
+      try {
+        DateFormat format = DateFormat('dd/MM/yyyy HH:mm');
+        DateTime somiDateTime = format.parse(somm.ora);
+        
+        // Trova l'indice più vicino
+        int indexPiuVicino = 0;
+        Duration minDiff = Duration(hours: 24);
+        
+        for (int i = 0; i < misurazioniOrdinate.length; i++) {
+          DateTime misDateTime = format.parse(misurazioniOrdinate[i].ora);
+          Duration diff = somiDateTime.difference(misDateTime).abs();
+          
+          if (diff < minDiff) {
+            minDiff = diff;
+            indexPiuVicino = i;
+          }
+        }
+        
+        // Solo aggiungi se abbastanza vicino (entro 3 ore)
+        if (minDiff.inHours <= 3) {
+          sommPerMedicine[somm.medicinaleId]!.add(indexPiuVicino);
+        }
+      } catch (e) {
+        print('Errore parsing somministrazione: $e');
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Legenda medicine
+        if (idMedicineUniche.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: idMedicineUniche.map((idMed) {
+                String nomeMed = _getMedicinaleNome(idMed);
+                Color color = _getColorMedicina(idMed, idMedicineUniche);
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    );
-                  }
-                  return Text('');
-                },
-              ),
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      nomeMed,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                );
+              }).toList(),
             ),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          borderData: FlBorderData(show: true),
-          minY: minY,
-          maxY: maxY,
-          lineBarsData: [
-            LineChartBarData(
-              spots: spots,
-              isCurved: true,
-              color:  Color(0xFFFF8C42),
-              barWidth: 3,
-              dotData: FlDotData(show: true),
-              belowBarData: BarAreaData(
-                show: true,
-                color:  Color(0xFFFF8C42).withOpacity(0.1),
+        // Grafico con overlay dei marker
+        Container(
+          height: 200,
+          padding: EdgeInsets.only(right: 16, top: 8),
+          child: LineChart(
+            LineChartData(
+              gridData: FlGridData(show: true),
+              titlesData: FlTitlesData(
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 40,
+                    getTitlesWidget: (value, meta) {
+                      return Text('${value.toStringAsFixed(1)}°', style: TextStyle(fontSize: 10));
+                    },
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 30,
+                    getTitlesWidget: (value, meta) {
+                      int index = value.toInt();
+                      if (index >= 0 && index < misurazioniOrdinate.length) {
+                        return Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            misurazioniOrdinate[index].ora.split(' ').last,
+                            style: TextStyle(fontSize: 9),
+                          ),
+                        );
+                      }
+                      return Text('');
+                    },
+                  ),
+                ),
+                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
               ),
-            ),
-          ],
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipItems: (touchedSpots) {
-                return touchedSpots.map((spot) {
-                  return LineTooltipItem(
-                    '${spot.y.toStringAsFixed(1)}°C',
-                    TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  );
-                }).toList();
-              },
+              borderData: FlBorderData(show: true),
+              minY: minY,
+              maxY: maxY,
+              lineBarsData: [
+                LineChartBarData(
+                  spots: spots,
+                  isCurved: true,
+                  color: Color(0xFFFF8C42),
+                  barWidth: 3,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      // Aggiungi un bordo colorato ai punti dove ci sono somministrazioni
+                      for (var entry in sommPerMedicine.entries) {
+                        int medicinaleId = entry.key;
+                        List<int> indices = entry.value;
+                        
+                        if (indices.contains(index)) {
+                          Color color = _getColorMedicina(medicinaleId, idMedicineUniche);
+                          return FlDotCirclePainter(
+                            radius: 5,
+                            color: Colors.white,
+                            strokeColor: color,
+                            strokeWidth: 3,
+                          );
+                        }
+                      }
+                      // Punto normale senza medicine
+                      return FlDotCirclePainter(
+                        radius: 3.5,
+                        color: Color(0xFFFF8C42),
+                        strokeColor: Colors.white,
+                        strokeWidth: 1,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: Color(0xFFFF8C42).withOpacity(0.1),
+                  ),
+                ),
+              ],
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+                      return LineTooltipItem(
+                        '${spot.y.toStringAsFixed(1)}°C',
+                        TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      );
+                    }).toList();
+                  },
+                ),
+              ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 
