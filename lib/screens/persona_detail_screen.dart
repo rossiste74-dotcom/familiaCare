@@ -2,7 +2,10 @@
 import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
+import '../models/misurazione_crescita.dart';
 import '../services/database_service.dart';
+import '../widgets/aggiungi_misurazione_dialog.dart';
+import '../widgets/grafico_crescita_widget.dart';
 import 'malattia_detail_screen.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +21,8 @@ class PersonaDetailScreen extends StatefulWidget {
 class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
   final DatabaseService _dbService = DatabaseService();
   List<Malattia> _malattie = [];
+  List<MisurazioneCrescita> _misurazioni = [];
+  Persona? _personaAggiornata;
 
   @override
   void initState() {
@@ -27,8 +32,12 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
 
   Future<void> _loadData() async {
     List<Malattia> tutteMalattie = await _dbService.getMalattie();
+    List<MisurazioneCrescita> misurazioni = await _dbService.getMisurazioniCrescitaByPersona(widget.persona.id!);
+    Persona? persona = await _dbService.getPersonaById(widget.persona.id!);
     setState(() {
       _malattie = tutteMalattie.where((m) => m.personaId == widget.persona.id).toList();
+      _misurazioni = misurazioni;
+      _personaAggiornata = persona;
     });
   }
 
@@ -45,6 +54,48 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
       return '$eta anni';
     } catch (e) {
       return '-';
+    }
+  }
+
+  bool _isMinore() {
+    try {
+      DateFormat format = DateFormat('dd/MM/yyyy');
+      DateTime dataNascita = format.parse(widget.persona.dataNascita);
+      DateTime oggi = DateTime.now();
+      int eta = oggi.year - dataNascita.year;
+      if (oggi.month < dataNascita.month || 
+          (oggi.month == dataNascita.month && oggi.day < dataNascita.day)) {
+        eta--;
+      }
+      return eta < 18;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  DateTime? _getDataNascita() {
+    try {
+      DateFormat format = DateFormat('dd/MM/yyyy');
+      return format.parse(widget.persona.dataNascita);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<void> _aggiungiMisurazione() async {
+    final risultato = await showDialog<MisurazioneCrescita>(
+      context: context,
+      builder: (context) => AggiungiMisurazioneDialog(personaId: widget.persona.id!),
+    );
+
+    if (risultato != null) {
+      await _dbService.insertMisurazioneCrescita(risultato);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Misurazione aggiunta con successo')),
+        );
+      }
     }
   }
 
@@ -145,6 +196,199 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
+              // Sezione Crescita
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Crescita',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  Row(
+                    children: [
+                      if (_misurazioni.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF8C42).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${_misurazioni.length} misurazioni',
+                            style: const TextStyle(
+                              color: Color(0xFFFF8C42),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: _aggiungiMisurazione,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Aggiungi'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF8C42),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (_misurazioni.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Column(
+                        children: const [
+                          Icon(Icons.monitor_weight, size: 48, color: Colors.grey),
+                          SizedBox(height: 8),
+                          Text(
+                            'Nessuna misurazione registrata',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                // Grafico se ci sono più di 1 misurazione
+                if (_misurazioni.length > 1 && _getDataNascita() != null)
+                  GraficoCrescitaWidget(
+                    misurazioni: _misurazioni,
+                    dataNascita: _getDataNascita()!,
+                    isMinore: _isMinore(),
+                  ),
+                const SizedBox(height: 12),
+                // Lista delle misurazioni
+                Card(
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(4),
+                            topRight: Radius.circular(4),
+                          ),
+                        ),
+                        child: Row(
+                          children: const [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Data',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Peso (kg)',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Altezza (cm)',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            SizedBox(width: 40),
+                          ],
+                        ),
+                      ),
+                      ..._misurazioni.reversed.take(10).map((misurazione) {
+                        return ListTile(
+                          dense: true,
+                          title: Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  DateFormat('dd/MM/yyyy').format(misurazione.data),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  misurazione.peso != null
+                                      ? misurazione.peso!.toStringAsFixed(1)
+                                      : '-',
+                                  style: const TextStyle(fontSize: 13),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  misurazione.altezza != null
+                                      ? misurazione.altezza!.toStringAsFixed(1)
+                                      : '-',
+                                  style: const TextStyle(fontSize: 13),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete, size: 18, color: Colors.red),
+                            onPressed: () async {
+                              final conferma = await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Conferma'),
+                                  content: const Text('Vuoi eliminare questa misurazione?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context, false),
+                                      child: const Text('Annulla'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.pop(context, true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                      ),
+                                      child: const Text('Elimina'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (conferma == true) {
+                                await _dbService.deleteMisurazioneCrescita(
+                                  widget.persona.id!,
+                                  misurazione.id!,
+                                );
+                                _loadData();
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Misurazione eliminata')),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        );
+                      }).toList(),
+                      if (_misurazioni.length > 10)
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Text(
+                            'Mostrate le ultime 10 misurazioni su ${_misurazioni.length}',
+                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

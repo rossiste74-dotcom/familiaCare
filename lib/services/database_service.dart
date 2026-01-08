@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
+import '../models/misurazione_crescita.dart';
 import 'firebase_database_service.dart';
 
 // Factory per usare Firebase quando disponibile, altrimenti SharedPreferences
@@ -37,7 +38,12 @@ class DatabaseService {
     
     // Genera un nuovo ID
     int newId = persone.isEmpty ? 1 : persone.map((p) => p.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
-    persona = Persona(id: newId, nome: persona.nome, dataNascita: persona.dataNascita);
+    persona = Persona(
+      id: newId, 
+      nome: persona.nome, 
+      dataNascita: persona.dataNascita,
+      misurazioniCrescita: persona.misurazioniCrescita,
+    );
     
     persone.add(persona);
     List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
@@ -278,5 +284,69 @@ class DatabaseService {
     } catch (e) {
       return [];
     }
+  }
+
+  // Misurazioni Crescita
+  Future<int> insertMisurazioneCrescita(MisurazioneCrescita misurazione) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<Persona> persone = await getPersone();
+    
+    int personaIndex = persone.indexWhere((p) => p.id == misurazione.personaId);
+    if (personaIndex == -1) return -1;
+    
+    Persona persona = persone[personaIndex];
+    int newId = persona.misurazioniCrescita.isEmpty ? 1 : 
+      persona.misurazioniCrescita.map((m) => m.id ?? 0).reduce((a, b) => a > b ? a : b) + 1;
+    
+    MisurazioneCrescita nuovaMisurazione = misurazione.copyWith(id: newId);
+    
+    List<MisurazioneCrescita> nuoveMisurazioni = List.from(persona.misurazioniCrescita);
+    nuoveMisurazioni.add(nuovaMisurazione);
+    
+    Persona personaAggiornata = Persona(
+      id: persona.id,
+      nome: persona.nome,
+      dataNascita: persona.dataNascita,
+      misurazioniCrescita: nuoveMisurazioni,
+    );
+    
+    persone[personaIndex] = personaAggiornata;
+    List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
+    await prefs.setStringList(_keyPersone, jsonList);
+    return newId;
+  }
+
+  Future<List<MisurazioneCrescita>> getMisurazioniCrescitaByPersona(int personaId) async {
+    List<Persona> persone = await getPersone();
+    try {
+      Persona persona = persone.firstWhere((p) => p.id == personaId);
+      return persona.misurazioniCrescita;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<int> deleteMisurazioneCrescita(int personaId, int misurazioneId) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<Persona> persone = await getPersone();
+    
+    int personaIndex = persone.indexWhere((p) => p.id == personaId);
+    if (personaIndex == -1) return -1;
+    
+    Persona persona = persone[personaIndex];
+    List<MisurazioneCrescita> nuoveMisurazioni = List.from(persona.misurazioniCrescita);
+    nuoveMisurazioni.removeWhere((m) => m.id == misurazioneId);
+    
+    Persona personaAggiornata = Persona(
+      id: persona.id,
+      nome: persona.nome,
+      dataNascita: persona.dataNascita,
+      misurazioniCrescita: nuoveMisurazioni,
+    );
+    
+    persone[personaIndex] = personaAggiornata;
+    List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
+    await prefs.setStringList(_keyPersone, jsonList);
+    return 1;
   }
 }

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
+import '../models/misurazione_crescita.dart';
 import 'database_service.dart';
 
 class FirebaseDatabaseService extends DatabaseService {
@@ -30,6 +31,7 @@ class FirebaseDatabaseService extends DatabaseService {
     final docRef = await _personeRef.add({
       'nome': persona.nome,
       'dataNascita': persona.dataNascita,
+      'misurazioniCrescita': persona.misurazioniCrescita.map((m) => m.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
     });
     
@@ -51,6 +53,9 @@ class FirebaseDatabaseService extends DatabaseService {
         id: data['numericId'] ?? (int.tryParse(doc.id) ?? doc.id.hashCode),
         nome: data['nome'] ?? '',
         dataNascita: data['dataNascita'] ?? '',
+        misurazioniCrescita: (data['misurazioniCrescita'] as List?)
+            ?.map((m) => MisurazioneCrescita.fromMap(m as Map<String, dynamic>))
+            .toList() ?? [],
       );
     }).toList();
   }
@@ -318,5 +323,67 @@ class FirebaseDatabaseService extends DatabaseService {
       }
     }
     return [];
+  }
+
+  // Misurazioni Crescita
+  @override
+  Future<int> insertMisurazioneCrescita(MisurazioneCrescita misurazione) async {
+    if (_userId == null) throw Exception('Utente non autenticato');
+    
+    final snapshot = await _personeRef.get();
+    for (var doc in snapshot.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == misurazione.personaId || doc.id.hashCode == misurazione.personaId || int.tryParse(doc.id) == misurazione.personaId) {
+        List<dynamic> misurazioni = List.from(data['misurazioniCrescita'] ?? []);
+        
+        int newId = misurazioni.isEmpty ? 1 : 
+          misurazioni.map((m) => (m['id'] as int?) ?? 0).reduce((a, b) => a > b ? a : b) + 1;
+        
+        misurazioni.add({
+          'id': newId,
+          'personaId': misurazione.personaId,
+          'data': misurazione.data.toIso8601String(),
+          'peso': misurazione.peso,
+          'altezza': misurazione.altezza,
+        });
+        
+        await doc.reference.update({'misurazioniCrescita': misurazioni});
+        return newId;
+      }
+    }
+    throw Exception('Persona non trovata');
+  }
+
+  @override
+  Future<List<MisurazioneCrescita>> getMisurazioniCrescitaByPersona(int personaId) async {
+    if (_userId == null) return [];
+    
+    final snapshot = await _personeRef.get();
+    for (var doc in snapshot.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == personaId || doc.id.hashCode == personaId || int.tryParse(doc.id) == personaId) {
+        List<dynamic> misurazioni = data['misurazioniCrescita'] ?? [];
+        return misurazioni.map((m) => MisurazioneCrescita.fromMap(m as Map<String, dynamic>)).toList();
+      }
+    }
+    return [];
+  }
+
+  @override
+  Future<int> deleteMisurazioneCrescita(int personaId, int misurazioneId) async {
+    if (_userId == null) throw Exception('Utente non autenticato');
+    
+    final snapshot = await _personeRef.get();
+    for (var doc in snapshot.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == personaId || doc.id.hashCode == personaId || int.tryParse(doc.id) == personaId) {
+        List<dynamic> misurazioni = List.from(data['misurazioniCrescita'] ?? []);
+        misurazioni.removeWhere((m) => m['id'] == misurazioneId);
+        
+        await doc.reference.update({'misurazioniCrescita': misurazioni});
+        return 1;
+      }
+    }
+    throw Exception('Persona non trovata');
   }
 }
