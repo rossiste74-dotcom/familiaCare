@@ -26,34 +26,37 @@ class ReminderService {
     }
 
     for (ReminderSchedule schedule in analysis.schedules) {
-      // Crea reminder per i prossimi 7 giorni
       DateTime now = DateTime.now();
       DateTime startDate = schedule.startDate;
-      DateTime endDate = schedule.endDate ?? now.add(Duration(days: 7));
+      DateTime endDate = schedule.endDate ?? now.add(const Duration(days: 30));
 
-      DateTime current = startDate;
-      while (current.isBefore(endDate)) {
-        // Crea reminder per ogni somministrazione della giornata
-        for (int i = 0; i < schedule.dailyCount; i++) {
-          DateTime reminderTime = current.add(Duration(hours: schedule.intervalHours * i));
-          
-          if (reminderTime.isAfter(now) && reminderTime.isBefore(endDate)) {
-            String reminderId = '${malattiaId}_${reminderTime.millisecondsSinceEpoch}';
-            
-            reminders.add(ScheduledReminder(
-              id: reminderId,
-              malattiaId: malattiaId,
-              terapiaText: terapiaText,
-              medicineName: medicineName,
-              scheduledTime: reminderTime,
-              type: 'medication',
-              intervalHours: schedule.intervalHours,
-              notes: schedule.timing,
-            ));
-          }
+      // Pianifica solo la SUCCESSIVA (incrementale)
+      DateTime nextReminderTime;
+      
+      if (startDate.isAfter(now)) {
+        nextReminderTime = startDate;
+      } else {
+        // Se la somministrazione doveva già essere iniziata, calcola la prossima basata sull'intervallo
+        nextReminderTime = startDate;
+        while (nextReminderTime.isBefore(now)) {
+          nextReminderTime = nextReminderTime.add(Duration(hours: schedule.intervalHours));
         }
+      }
+
+      if (nextReminderTime.isBefore(endDate)) {
+        String reminderId = '${malattiaId}_${nextReminderTime.millisecondsSinceEpoch}';
         
-        current = current.add(Duration(days: 1));
+        reminders.add(ScheduledReminder(
+          id: reminderId,
+          malattiaId: malattiaId,
+          terapiaText: terapiaText,
+          medicineName: medicineName,
+          scheduledTime: nextReminderTime,
+          type: 'medication',
+          intervalHours: schedule.intervalHours,
+          endDate: schedule.endDate,
+          notes: schedule.timing,
+        ));
       }
     }
 
@@ -191,8 +194,41 @@ class ReminderService {
     
     int index = reminders.indexWhere((r) => r.id == reminderId);
     if (index != -1) {
-      reminders[index] = reminders[index].copyWith(completed: true);
+      final completedReminder = reminders[index];
+      reminders[index] = completedReminder.copyWith(completed: true);
       
+      // Se è una cura in corso con intervallo, programma la SUCCESSIVA
+      if (completedReminder.type == 'medication' && 
+          completedReminder.intervalHours != null) {
+        
+        DateTime nextTime = completedReminder.scheduledTime.add(
+          Duration(hours: completedReminder.intervalHours!)
+        );
+        
+        // Verifica se la terapia è ancora valida (prima del endDate se presente)
+        bool therapyOngoing = completedReminder.endDate == null || 
+                             nextTime.isBefore(completedReminder.endDate!);
+        
+        if (therapyOngoing) {
+          String nextId = '${completedReminder.malattiaId}_${nextTime.millisecondsSinceEpoch}';
+          
+          // Verifica che non esista già un reminder simile per evitare duplicati
+          if (!reminders.any((r) => r.id == nextId)) {
+            reminders.add(ScheduledReminder(
+              id: nextId,
+              malattiaId: completedReminder.malattiaId,
+              terapiaText: completedReminder.terapiaText,
+              medicineName: completedReminder.medicineName,
+              scheduledTime: nextTime,
+              type: 'medication',
+              intervalHours: completedReminder.intervalHours,
+              endDate: completedReminder.endDate,
+              notes: completedReminder.notes,
+            ));
+          }
+        }
+      }
+
       // Salva locale
       final prefs = await SharedPreferences.getInstance();
       List<String> jsonList = reminders.map((r) => jsonEncode(r.toMap())).toList();

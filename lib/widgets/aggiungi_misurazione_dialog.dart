@@ -15,12 +15,22 @@ class _AggiungiMisurazioneDialogState extends State<AggiungiMisurazioneDialog> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _pesoController = TextEditingController();
   final TextEditingController _altezzaController = TextEditingController();
+  final TextEditingController _grassoController = TextEditingController();
+  final TextEditingController _acquaController = TextEditingController();
+  final TextEditingController _muscoloController = TextEditingController();
+  final TextEditingController _ossoController = TextEditingController();
+  final TextEditingController _bmiController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
 
   @override
   void dispose() {
     _pesoController.dispose();
     _altezzaController.dispose();
+    _grassoController.dispose();
+    _acquaController.dispose();
+    _muscoloController.dispose();
+    _ossoController.dispose();
+    _bmiController.dispose();
     super.dispose();
   }
 
@@ -56,47 +66,19 @@ class _AggiungiMisurazioneDialogState extends State<AggiungiMisurazioneDialog> {
                 onTap: () => _selectDate(context),
               ),
               const SizedBox(height: 8),
-              TextFormField(
-                controller: _pesoController,
-                decoration: const InputDecoration(
-                  labelText: 'Peso (kg)',
-                  hintText: 'es. 65.5',
-                  prefixIcon: Icon(Icons.monitor_weight),
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return null; // peso opzionale
-                  }
-                  final peso = double.tryParse(value.replaceAll(',', '.'));
-                  if (peso == null || peso <= 0 || peso > 500) {
-                    return 'Inserisci un peso valido';
-                  }
-                  return null;
-                },
-              ),
+              _buildField(_pesoController, 'Peso (kg)', Icons.monitor_weight),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _altezzaController,
-                decoration: const InputDecoration(
-                  labelText: 'Altezza (cm)',
-                  hintText: 'es. 175',
-                  prefixIcon: Icon(Icons.height),
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return null; // altezza opzionale
-                  }
-                  final altezza = double.tryParse(value.replaceAll(',', '.'));
-                  if (altezza == null || altezza <= 0 || altezza > 300) {
-                    return 'Inserisci un\'altezza valida';
-                  }
-                  return null;
-                },
-              ),
+              _buildField(_altezzaController, 'Altezza (cm)', Icons.height),
+              const SizedBox(height: 16),
+              _buildField(_grassoController, 'Grasso Corporeo (%)', Icons.pie_chart),
+              const SizedBox(height: 16),
+              _buildField(_acquaController, 'Acqua Corporea (%)', Icons.water_drop),
+              const SizedBox(height: 16),
+              _buildField(_muscoloController, 'Massa Muscolare (%)', Icons.fitness_center),
+              const SizedBox(height: 16),
+              _buildField(_ossoController, 'Massa Ossea (kg)', Icons.accessibility),
+              const SizedBox(height: 16),
+              _buildField(_bmiController, 'BMI', Icons.calculate),
             ],
           ),
         ),
@@ -109,16 +91,17 @@ class _AggiungiMisurazioneDialogState extends State<AggiungiMisurazioneDialog> {
         ElevatedButton(
           onPressed: () {
             if (_formKey.currentState!.validate()) {
-              final peso = _pesoController.text.isEmpty 
-                  ? null 
-                  : double.parse(_pesoController.text.replaceAll(',', '.'));
-              final altezza = _altezzaController.text.isEmpty 
-                  ? null 
-                  : double.parse(_altezzaController.text.replaceAll(',', '.'));
+              final peso = _parseDouble(_pesoController.text);
+              final altezza = _parseDouble(_altezzaController.text);
+              final grasso = _parseDouble(_grassoController.text);
+              final acqua = _parseDouble(_acquaController.text);
+              final muscolo = _parseDouble(_muscoloController.text);
+              final osso = _parseDouble(_ossoController.text);
+              final bmi = _parseDouble(_bmiController.text);
 
-              if (peso == null && altezza == null) {
+              if (peso == null && altezza == null && grasso == null && acqua == null && muscolo == null && osso == null && bmi == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Inserisci almeno peso o altezza')),
+                  const SnackBar(content: Text('Inserisci almeno un dato')),
                 );
                 return;
               }
@@ -128,6 +111,11 @@ class _AggiungiMisurazioneDialogState extends State<AggiungiMisurazioneDialog> {
                 data: _selectedDate,
                 peso: peso,
                 altezza: altezza,
+                grassoCorporeo: grasso,
+                acquaCorporea: acqua,
+                massaMuscolare: muscolo,
+                massaOssea: osso,
+                bmi: bmi,
               );
 
               Navigator.pop(context, misurazione);
@@ -137,5 +125,28 @@ class _AggiungiMisurazioneDialogState extends State<AggiungiMisurazioneDialog> {
         ),
       ],
     );
+  }
+
+  Widget _buildField(TextEditingController controller, String label, IconData icon) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        border: const OutlineInputBorder(),
+      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (value) {
+        if (value == null || value.isEmpty) return null;
+        final d = double.tryParse(value.replaceAll(',', '.'));
+        if (d == null || d <= 0) return 'Valore non valido';
+        return null;
+      },
+    );
+  }
+
+  double? _parseDouble(String text) {
+    if (text.isEmpty) return null;
+    return double.tryParse(text.replaceAll(',', '.'));
   }
 }

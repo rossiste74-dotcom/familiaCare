@@ -9,6 +9,8 @@ import '../services/reminder_service.dart';
 import '../models/therapy_rule.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:image_picker/image_picker.dart';
+import '../services/ai_service.dart';
 
 class MalattiaDetailScreen extends StatefulWidget {
   final Malattia malattia;
@@ -22,6 +24,8 @@ class MalattiaDetailScreen extends StatefulWidget {
 class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
   final DatabaseService _dbService = DatabaseService();
   final ReminderService _reminderService = ReminderService();
+  final AiService _aiService = AiService();
+  final ImagePicker _picker = ImagePicker();
   late Malattia _malattiaCorrente;
   List<MisurazioneFebbre> _misurazioni = [];
   List<SomministrazioneMedicina> _somministrazioni = [];
@@ -170,9 +174,57 @@ class _MalattiaDetailScreenState extends State<MalattiaDetailScreen> {
                 children: [
                   TextField(
                     controller: testoController,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                       labelText: 'Descrizione terapia',
                       hintText: 'es. Tachipirina 500mg ogni 6 ore per 3 giorni',
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.camera_alt, color: Colors.purple),
+                        tooltip: 'Scansiona ricetta',
+                        onPressed: () async {
+                          final XFile? image = await _picker.pickImage(
+                            source: ImageSource.camera,
+                            imageQuality: 70,
+                          );
+                          
+                          if (image != null) {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (context) => const Center(
+                                child: Card(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(20),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircularProgressIndicator(),
+                                        SizedBox(height: 16),
+                                        Text('Analisi ricetta con IA...'),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+
+                            final bytes = await image.readAsBytes();
+                            final result = await _aiService.analizzaRicetta(bytes);
+                            
+                            if (mounted) {
+                              Navigator.pop(context); // Chiudi loading
+                              setDialogState(() {
+                                testoController.text = result;
+                              });
+                              // Trigger parsing manuale dopo inserimento AI
+                              String medicineName = result.trim().split(' ').first;
+                              final analysis = await TherapyParser.parseTherapy(result, medicineName: medicineName);
+                              setDialogState(() {
+                                currentAnalysis = analysis;
+                              });
+                            }
+                          }
+                        },
+                      ),
                     ),
                     maxLines: 3,
                     autofocus: true,

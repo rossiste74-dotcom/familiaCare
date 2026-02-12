@@ -8,6 +8,7 @@ class ScheduledReminder {
   final bool completed;
   final String? notes;
   final int? intervalHours;
+  final DateTime? endDate; // Fine della terapia
   final bool? isConditional; // true se richiede verifica condizione
   final String? conditionParameter; // parametro da verificare
   final String? conditionOperator; // operatore di confronto
@@ -23,6 +24,7 @@ class ScheduledReminder {
     this.completed = false,
     this.notes,
     this.intervalHours,
+    this.endDate,
     this.isConditional,
     this.conditionParameter,
     this.conditionOperator,
@@ -40,6 +42,7 @@ class ScheduledReminder {
       'completed': completed,
       'notes': notes,
       'intervalHours': intervalHours,
+      'endDate': endDate?.toIso8601String(),
       'isConditional': isConditional,
       'conditionParameter': conditionParameter,
       'conditionOperator': conditionOperator,
@@ -58,6 +61,7 @@ class ScheduledReminder {
       completed: map['completed'] ?? false,
       notes: map['notes'],
       intervalHours: map['intervalHours'],
+      endDate: map['endDate'] != null ? DateTime.parse(map['endDate']) : null,
       isConditional: map['isConditional'],
       conditionParameter: map['conditionParameter'],
       conditionOperator: map['conditionOperator'],
@@ -75,6 +79,7 @@ class ScheduledReminder {
     bool? completed,
     String? notes,
     int? intervalHours,
+    DateTime? endDate,
     bool? isConditional,
     String? conditionParameter,
     String? conditionOperator,
@@ -90,6 +95,7 @@ class ScheduledReminder {
       completed: completed ?? this.completed,
       notes: notes ?? this.notes,
       intervalHours: intervalHours ?? this.intervalHours,
+      endDate: endDate ?? this.endDate,
       isConditional: isConditional ?? this.isConditional,
       conditionParameter: conditionParameter ?? this.conditionParameter,
       conditionOperator: conditionOperator ?? this.conditionOperator,

@@ -105,16 +105,19 @@ class GraficoCrescitaWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Text(
                   titolo,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
                 if (percentileInfo != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: colore.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
@@ -124,21 +127,21 @@ class GraficoCrescitaWidget extends StatelessWidget {
                       style: TextStyle(
                         color: colore,
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        fontSize: 9,
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             SizedBox(
-              height: 200,
+              height: 160,
               child: LineChart(
                 LineChartData(
                   gridData: FlGridData(
                     show: true,
                     drawVerticalLine: true,
-                    horizontalInterval: (maxY - minY) / 5,
+                    horizontalInterval: (maxY - minY) == 0 ? 1.0 : (maxY - minY) / 5,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
                         color: Colors.grey.withOpacity(0.2),
@@ -154,7 +157,7 @@ class GraficoCrescitaWidget extends StatelessWidget {
                         getTitlesWidget: (value, meta) {
                           return Text(
                             value.toStringAsFixed(0),
-                            style: const TextStyle(fontSize: 10),
+                            style: const TextStyle(fontSize: 7, color: Colors.grey),
                           );
                         },
                       ),
@@ -170,7 +173,7 @@ class GraficoCrescitaWidget extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 DateFormat('dd/MM').format(datiValidi[index].data),
-                                style: const TextStyle(fontSize: 10),
+                                style: const TextStyle(fontSize: 8, color: Colors.grey),
                               ),
                             );
                           }
@@ -271,11 +274,11 @@ class GraficoCrescitaWidget extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: Colors.grey),
+          style: const TextStyle(fontSize: 10, color: Colors.grey),
         ),
         Text(
           valore,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
         ),
       ],
     );

@@ -5,8 +5,12 @@ import '../models/malattia.dart';
 import '../models/misurazione_crescita.dart';
 import '../services/database_service.dart';
 import '../widgets/aggiungi_misurazione_dialog.dart';
-import '../widgets/grafico_crescita_widget.dart';
+import '../widgets/grafico_salute_widget.dart';
+import '../services/health_range_service.dart';
+import '../services/percentile_service.dart';
+import '../services/ai_service.dart';
 import 'malattia_detail_screen.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:intl/intl.dart';
 
 class PersonaDetailScreen extends StatefulWidget {
@@ -23,6 +27,9 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
   List<Malattia> _malattie = [];
   List<MisurazioneCrescita> _misurazioni = [];
   Persona? _personaAggiornata;
+  String? _analisiAi;
+  bool _isCaricamentoAi = false;
+  final AiService _aiService = AiService();
 
   @override
   void initState() {
@@ -38,6 +45,9 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
       _malattie = tutteMalattie.where((m) => m.personaId == widget.persona.id).toList();
       _misurazioni = misurazioni;
       _personaAggiornata = persona;
+      if (persona?.ultimaAnalisiAi != null && _analisiAi == null) {
+        _analisiAi = persona!.ultimaAnalisiAi;
+      }
     });
   }
 
@@ -99,6 +109,87 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
     }
   }
 
+  Future<void> _analizzaConAi() async {
+    setState(() {
+      _isCaricamentoAi = true;
+      _analisiAi = null;
+    });
+
+    try {
+      final analisi = await _aiService.analizzaSalute(
+        _personaAggiornata ?? widget.persona,
+        _misurazioni,
+      );
+      
+      if (_personaAggiornata != null) {
+        final personaConAnalisi = _personaAggiornata!.copyWith(ultimaAnalisiAi: analisi);
+        await _dbService.updatePersona(personaConAnalisi);
+        setState(() {
+          _personaAggiornata = personaConAnalisi;
+        });
+      }
+
+      setState(() {
+        _analisiAi = analisi;
+      });
+    } finally {
+      setState(() {
+        _isCaricamentoAi = false;
+      });
+    }
+  }
+
+  Future<void> _modificaProfilo() async {
+    final persona = _personaAggiornata ?? widget.persona;
+    final allergieController = TextEditingController(text: persona.allergie);
+    final intolleranzeController = TextEditingController(text: persona.intolleranze);
+
+    final salvato = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Modifica Profilo'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: allergieController,
+              decoration: const InputDecoration(labelText: 'Allergie'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: intolleranzeController,
+              decoration: const InputDecoration(labelText: 'Intolleranze'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salva'),
+          ),
+        ],
+      ),
+    );
+
+    if (salvato == true) {
+      final nuovaPersona = persona.copyWith(
+        allergie: allergieController.text,
+        intolleranze: intolleranzeController.text,
+      );
+      await _dbService.updatePersona(nuovaPersona);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profilo aggiornato')),
+        );
+      }
+    }
+  }
+
   Widget _buildTendenzaFebbre(Malattia malattia) {
     if (malattia.misurazioni.isEmpty) {
       return SizedBox.shrink();
@@ -139,6 +230,13 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.persona.nome),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: _modificaProfilo,
+            tooltip: 'Modifica Profilo',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -187,6 +285,17 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                                     Text(_calcolaEta()),
                                   ],
                                 ),
+                                const SizedBox(height: 8),
+                                if ((_personaAggiornata ?? widget.persona).allergie?.isNotEmpty ?? false)
+                                  Text(
+                                    'Allergie: ${(_personaAggiornata ?? widget.persona).allergie}',
+                                    style: const TextStyle(fontSize: 12, color: Colors.red, fontWeight: FontWeight.bold),
+                                  ),
+                                if ((_personaAggiornata ?? widget.persona).intolleranze?.isNotEmpty ?? false)
+                                  Text(
+                                    'Intolleranze: ${(_personaAggiornata ?? widget.persona).intolleranze}',
+                                    style: const TextStyle(fontSize: 12, color: Colors.orange, fontWeight: FontWeight.bold),
+                                  ),
                               ],
                             ),
                           ),
@@ -259,12 +368,68 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                 )
               else ...[
                 // Grafico se ci sono più di 1 misurazione
-                if (_misurazioni.length > 1 && _getDataNascita() != null)
-                  GraficoCrescitaWidget(
-                    misurazioni: _misurazioni,
-                    dataNascita: _getDataNascita()!,
-                    isMinore: _isMinore(),
+                if (_misurazioni.length > 1 && _getDataNascita() != null) ...[
+                  Builder(
+                    builder: (context) {
+                      final hasPeso = _misurazioni.any((m) => m.peso != null);
+                      final hasAltezza = _misurazioni.any((m) => m.altezza != null);
+                      final persona = _personaAggiornata ?? widget.persona;
+                      final sessoValue = persona.sesso == 'F' ? Sesso.femmina : Sesso.maschio;
+                      
+                      String? percentilePeso;
+                      String? percentileAltezza;
+
+                      if (_isMinore()) {
+                        final ultima = _misurazioni.last;
+                        final nascita = _getDataNascita()!;
+                        int mesi = (ultima.data.year - nascita.year) * 12 + ultima.data.month - nascita.month;
+                        if (ultima.data.day < nascita.day) mesi--;
+                        
+                        if (ultima.peso != null) {
+                          final p = PercentileService.calcolaPercentile(
+                            etaMesi: mesi, valore: ultima.peso!, tipo: PercentileType.peso, sesso: sessoValue);
+                          if (p != null) percentilePeso = 'Percentile: ${p.toStringAsFixed(0)}°';
+                        }
+                        if (ultima.altezza != null) {
+                          final p = PercentileService.calcolaPercentile(
+                            etaMesi: mesi, valore: ultima.altezza!, tipo: PercentileType.altezza, sesso: sessoValue);
+                          if (p != null) percentileAltezza = 'Percentile: ${p.toStringAsFixed(0)}°';
+                        }
+                      }
+
+                      return GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 1.4,
+                        children: [
+                          if (hasPeso)
+                            GraficoSaluteWidget(
+                              titolo: 'Peso',
+                              valori: _misurazioni.map((m) => m.peso ?? 0.0).where((v) => v > 0).toList(),
+                              date: _misurazioni.map((m) => m.data).toList(),
+                              isCompact: true,
+                              colore: Colors.blue,
+                              unit: 'kg',
+                              badge: percentilePeso,
+                            ),
+                          if (hasAltezza)
+                            GraficoSaluteWidget(
+                              titolo: 'Altezza',
+                              valori: _misurazioni.map((m) => m.altezza ?? 0.0).where((v) => v > 0).toList(),
+                              date: _misurazioni.map((m) => m.data).toList(),
+                              isCompact: true,
+                              colore: Colors.green,
+                              unit: 'cm',
+                              badge: percentileAltezza,
+                            ),
+                        ],
+                      );
+                    },
                   ),
+                ],
                 const SizedBox(height: 12),
                 // Lista delle misurazioni
                 Card(
@@ -390,6 +555,15 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                 ),
               ],
               const SizedBox(height: 20),
+              if (_misurazioni.isNotEmpty) ...[
+                const Text(
+                  'Analisi Corporea',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                _buildBodyCompositionCharts(),
+              ],
+              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -478,10 +652,153 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                         ),
                       )).toList(),
                     ),
+              const SizedBox(height: 24),
+              const Text(
+                'Analisi e Consigli AI',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                elevation: 2,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_analisiAi == null && !_isCaricamentoAi)
+                        Column(
+                          children: [
+                            const Icon(Icons.psychology, size: 48, color: Colors.blue),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Ricevi consigli personalizzati sulla base dei tuoi dati e misurazioni.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton.icon(
+                              onPressed: _analizzaConAi,
+                              icon: const Icon(Icons.auto_awesome),
+                              label: const Text('Genera Analisi AI'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ],
+                        )
+                      else if (_isCaricamentoAi)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Column(
+                              children: [
+                                CircularProgressIndicator(),
+                                SizedBox(height: 16),
+                                Text('Gemini sta analizzando i tuoi dati...'),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (_analisiAi != null)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Risposta di Gemini:', style: TextStyle(fontWeight: FontWeight.bold)),
+                                IconButton(
+                                  icon: const Icon(Icons.refresh, size: 20),
+                                  onPressed: _analizzaConAi,
+                                  tooltip: 'Rigenera analisi',
+                                ),
+                              ],
+                            ),
+                            const Divider(),
+                            MarkdownBody(
+                              data: _analisiAi!,
+                              selectable: true,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBodyCompositionCharts() {
+    final persona = _personaAggiornata ?? widget.persona;
+    final age = HealthRangeService.calculateAge(persona.dataNascita);
+    final sex = persona.sesso ?? 'M';
+    final height = _misurazioni.isNotEmpty ? _misurazioni.last.altezza ?? 0.0 : 0.0;
+    final weight = _misurazioni.isNotEmpty ? _misurazioni.last.peso ?? 0.0 : 0.0;
+
+    final date = _misurazioni.map((m) => m.data).toList();
+
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.4,
+      children: [
+        GraficoSaluteWidget(
+          titolo: 'Peso',
+          valori: _misurazioni.map((m) => m.peso ?? 0.0).toList(),
+          date: date,
+          isCompact: true,
+          colore: Colors.blue,
+        ),
+        GraficoSaluteWidget(
+          titolo: 'Grasso (BF)',
+          valori: _misurazioni.map((m) => m.grassoCorporeo ?? 0.0).toList(),
+          date: date,
+          rangeOttimale: HealthRangeService.getBodyFatRange(age, sex),
+          isCompact: true,
+          colore: Colors.orange,
+        ),
+        GraficoSaluteWidget(
+          titolo: 'Acqua (TBW)',
+          valori: _misurazioni.map((m) => m.acquaCorporea ?? 0.0).toList(),
+          date: date,
+          rangeOttimale: HealthRangeService.getBodyWaterRange(sex),
+          isCompact: true,
+          colore: Colors.cyan,
+        ),
+        GraficoSaluteWidget(
+          titolo: 'Muscolo (MM)',
+          valori: _misurazioni.map((m) => m.massaMuscolare ?? 0.0).toList(),
+          date: date,
+          rangeOttimale: HealthRangeService.getMuscleMassRange(sex, height),
+          isCompact: true,
+          colore: Colors.purple,
+        ),
+        GraficoSaluteWidget(
+          titolo: 'Ossa (BM)',
+          valori: _misurazioni.map((m) => m.massaOssea ?? 0.0).toList(),
+          date: date,
+          rangeOttimale: HealthRangeService.getBoneMassRange(sex, weight),
+          isCompact: true,
+          colore: Colors.blueGrey,
+        ),
+        GraficoSaluteWidget(
+          titolo: 'BMI',
+          valori: _misurazioni.map((m) => m.bmi ?? 0.0).toList(),
+          date: date,
+          rangeOttimale: HealthRangeService.getBmiRange(),
+          isCompact: true,
+          colore: Colors.green,
+        ),
+      ],
     );
   }
 }

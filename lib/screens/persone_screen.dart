@@ -101,59 +101,103 @@ class _PersoneScreenState extends State<PersoneScreen> {
   Future<void> _showAddPersonaDialog() async {
     final TextEditingController nomeController = TextEditingController();
     final TextEditingController dataController = TextEditingController();
+    final TextEditingController allergieController = TextEditingController();
+    final TextEditingController intolleranzeController = TextEditingController();
     DateTime selectedDate = DateTime.now();
     dataController.text = DateFormat('dd/MM/yyyy').format(selectedDate);
+    String selectedSesso = 'M';
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Aggiungi persona'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nomeController,
-              decoration: const InputDecoration(labelText: 'Nome'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Aggiungi persona'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nomeController,
+                  decoration: const InputDecoration(labelText: 'Nome'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: dataController,
+                  decoration: const InputDecoration(labelText: 'Data di nascita'),
+                  readOnly: true,
+                  onTap: () async {
+                    final DateTime? picked = await showDatePicker(
+                      context: context,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        selectedDate = picked;
+                        dataController.text = DateFormat('dd/MM/yyyy').format(picked);
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: allergieController,
+                  decoration: const InputDecoration(labelText: 'Allergie'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: intolleranzeController,
+                  decoration: const InputDecoration(labelText: 'Intolleranze'),
+                ),
+                const SizedBox(height: 16),
+                const Text('Sesso', style: TextStyle(fontWeight: FontWeight.bold)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: RadioListTile<String>(
+                        title: const Text('M'),
+                        value: 'M',
+                        groupValue: selectedSesso,
+                        onChanged: (value) => setState(() => selectedSesso = value!),
+                      ),
+                    ),
+                    Expanded(
+                      child: RadioListTile<String>(
+                        title: const Text('F'),
+                        value: 'F',
+                        groupValue: selectedSesso,
+                        onChanged: (value) => setState(() => selectedSesso = value!),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: dataController,
-              decoration: const InputDecoration(labelText: 'Data di nascita'),
-              readOnly: true,
-              onTap: () async {
-                final DateTime? picked = await showDatePicker(
-                  context: context,
-                  initialDate: selectedDate,
-                  firstDate: DateTime(1900),
-                  lastDate: DateTime.now(),
-                );
-                if (picked != null) {
-                  selectedDate = picked;
-                  dataController.text = DateFormat('dd/MM/yyyy').format(picked);
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annulla'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (nomeController.text.isNotEmpty && dataController.text.isNotEmpty) {
+                  await _dbService.insertPersona(Persona(
+                    nome: nomeController.text,
+                    dataNascita: dataController.text,
+                    sesso: selectedSesso,
+                    allergie: allergieController.text,
+                    intolleranze: intolleranzeController.text,
+                  ));
+                  Navigator.pop(context);
+                  _loadPersone();
                 }
               },
+              child: const Text('Salva'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annulla'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (nomeController.text.isNotEmpty && dataController.text.isNotEmpty) {
-                await _dbService.insertPersona(Persona(
-                  nome: nomeController.text,
-                  dataNascita: dataController.text,
-                ));
-                Navigator.pop(context);
-                _loadPersone();
-              }
-            },
-            child: Text('Salva'),
-          ),
-        ],
       ),
     );
   }

@@ -29,11 +29,14 @@ dependencies:
 
   # SVG support
   flutter_svg: ^2.2.3
+  image_picker: ^1.1.2
 
   # Firebase
   firebase_core: ^4.3.0
   cloud_firestore: ^6.1.1
   firebase_auth: ^6.1.3
+  google_generative_ai: ^0.4.7
+  flutter_markdown: ^0.7.7+1
 
 dev_dependencies:
   flutter_test:

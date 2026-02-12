@@ -42,6 +42,9 @@ class DatabaseService {
       id: newId, 
       nome: persona.nome, 
       dataNascita: persona.dataNascita,
+      sesso: persona.sesso,
+      allergie: persona.allergie,
+      intolleranze: persona.intolleranze,
       misurazioniCrescita: persona.misurazioniCrescita,
     );
     
@@ -65,6 +68,19 @@ class DatabaseService {
     List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
     await prefs.setStringList(_keyPersone, jsonList);
     return 1;
+  }
+
+  Future<int> updatePersona(Persona persona) async {
+    final prefs = await SharedPreferences.getInstance();
+    List<Persona> persone = await getPersone();
+    int index = persone.indexWhere((p) => p.id == persona.id);
+    if (index != -1) {
+      persone[index] = persona;
+      List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
+      await prefs.setStringList(_keyPersone, jsonList);
+      return 1;
+    }
+    return 0;
   }
 
   Future<Persona?> getPersonaById(int id) async {
@@ -303,12 +319,7 @@ class DatabaseService {
     List<MisurazioneCrescita> nuoveMisurazioni = List.from(persona.misurazioniCrescita);
     nuoveMisurazioni.add(nuovaMisurazione);
     
-    Persona personaAggiornata = Persona(
-      id: persona.id,
-      nome: persona.nome,
-      dataNascita: persona.dataNascita,
-      misurazioniCrescita: nuoveMisurazioni,
-    );
+    Persona personaAggiornata = persona.copyWith(misurazioniCrescita: nuoveMisurazioni);
     
     persone[personaIndex] = personaAggiornata;
     List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();
@@ -337,12 +348,7 @@ class DatabaseService {
     List<MisurazioneCrescita> nuoveMisurazioni = List.from(persona.misurazioniCrescita);
     nuoveMisurazioni.removeWhere((m) => m.id == misurazioneId);
     
-    Persona personaAggiornata = Persona(
-      id: persona.id,
-      nome: persona.nome,
-      dataNascita: persona.dataNascita,
-      misurazioniCrescita: nuoveMisurazioni,
-    );
+    Persona personaAggiornata = persona.copyWith(misurazioniCrescita: nuoveMisurazioni);
     
     persone[personaIndex] = personaAggiornata;
     List<String> jsonList = persone.map((p) => jsonEncode(p.toMap())).toList();

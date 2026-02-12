@@ -31,6 +31,10 @@ class FirebaseDatabaseService extends DatabaseService {
     final docRef = await _personeRef.add({
       'nome': persona.nome,
       'dataNascita': persona.dataNascita,
+      'sesso': persona.sesso,
+      'allergie': persona.allergie,
+      'intolleranze': persona.intolleranze,
+      'ultimaAnalisiAi': persona.ultimaAnalisiAi,
       'misurazioniCrescita': persona.misurazioniCrescita.map((m) => m.toMap()).toList(),
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -53,6 +57,10 @@ class FirebaseDatabaseService extends DatabaseService {
         id: data['numericId'] ?? (int.tryParse(doc.id) ?? doc.id.hashCode),
         nome: data['nome'] ?? '',
         dataNascita: data['dataNascita'] ?? '',
+        sesso: data['sesso'],
+        allergie: data['allergie'],
+        intolleranze: data['intolleranze'],
+        ultimaAnalisiAi: data['ultimaAnalisiAi'],
         misurazioniCrescita: (data['misurazioniCrescita'] as List?)
             ?.map((m) => MisurazioneCrescita.fromMap(m as Map<String, dynamic>))
             .toList() ?? [],
@@ -73,6 +81,29 @@ class FirebaseDatabaseService extends DatabaseService {
       }
     }
     return 1;
+  }
+
+  @override
+  Future<int> updatePersona(Persona persona) async {
+    if (_userId == null) throw Exception('Utente non autenticato');
+    
+    final snapshot = await _personeRef.get();
+    for (var doc in snapshot.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['numericId'] == persona.id || doc.id.hashCode == persona.id || int.tryParse(doc.id) == persona.id) {
+        await doc.reference.update({
+          'nome': persona.nome,
+          'dataNascita': persona.dataNascita,
+          'sesso': persona.sesso,
+          'allergie': persona.allergie,
+          'intolleranze': persona.intolleranze,
+          'ultimaAnalisiAi': persona.ultimaAnalisiAi,
+          'misurazioniCrescita': persona.misurazioniCrescita.map((m) => m.toMap()).toList(),
+        });
+        return 1;
+      }
+    }
+    return 0;
   }
 
   // Medicinali
@@ -339,13 +370,8 @@ class FirebaseDatabaseService extends DatabaseService {
         int newId = misurazioni.isEmpty ? 1 : 
           misurazioni.map((m) => (m['id'] as int?) ?? 0).reduce((a, b) => a > b ? a : b) + 1;
         
-        misurazioni.add({
-          'id': newId,
-          'personaId': misurazione.personaId,
-          'data': misurazione.data.toIso8601String(),
-          'peso': misurazione.peso,
-          'altezza': misurazione.altezza,
-        });
+        final nuovaMisurazioneMap = misurazione.copyWith(id: newId).toMap();
+        misurazioni.add(nuovaMisurazioneMap);
         
         await doc.reference.update({'misurazioniCrescita': misurazioni});
         return newId;
