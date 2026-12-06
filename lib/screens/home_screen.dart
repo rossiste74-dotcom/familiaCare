@@ -6,6 +6,7 @@ import '../models/medicinale.dart';
 import '../models/scheduled_reminder.dart';
 import '../services/database_service.dart';
 import '../services/reminder_service.dart';
+import '../widgets/fitness_summary_widget.dart';
 import 'package:intl/intl.dart';
 import 'malattia_detail_screen.dart';
 import 'reminders_screen.dart';
@@ -489,6 +490,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
               const SizedBox(height: 20),
+
+              // Forma Fisica Famiglia
+              if (_persone.any((p) => p.misurazioniCrescita.isNotEmpty)) ...[
+                Text(
+                  'Forma Fisica Famiglia',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 380, // Adeguato al FitnessSummaryWidget
+                  child: PageView(
+                    controller: PageController(viewportFraction: 0.95),
+                    padEnds: false,
+                    children: _persone
+                        .where((p) => p.misurazioniCrescita.isNotEmpty)
+                        .map((p) => FitnessSummaryWidget(persona: p))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
 
               // Malattie in corso
               if (malattieInCorso.isNotEmpty) ...[

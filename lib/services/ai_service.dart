@@ -42,6 +42,10 @@ class AiService {
 
     final ultimaMisurazione = misurazioni.isNotEmpty ? misurazioni.last : null;
     
+    String attivitaString = persona.attivitaSportive.isEmpty 
+        ? 'Nessuna attività registrata' 
+        : persona.attivitaSportive.map((a) => "- ${a.sport} (${a.kmOreSettimanali}): Obiettivo ${a.obiettivi}").join('\n');
+    
     String prompt = '''
 Analizza i dati sulla salute di questa persona e fornisci consigli personalizzati per uno stile di vita sano, dieta e attività fisica.
 Considera anche eventuali allergie e intolleranze.
@@ -53,6 +57,11 @@ Dati Persona:
 - Sesso: ${persona.sesso ?? 'Non specificato'}
 - Allergie: ${persona.allergie ?? 'Nessuna'}
 - Intolleranze: ${persona.intolleranze ?? 'Nessuna'}
+- Preferenza Allenamento: ${persona.preferenzaAllenamento ?? 'Non specificata'}
+- Tempo a disposizione (singolo allenamento): ${persona.durataAllenamento ?? 'Non specificato'}
+
+Attività Sportive (Fitness):
+$attivitaString
 
 Ultima Misurazione Corporea:
 ${ultimaMisurazione != null ? '''
@@ -65,11 +74,15 @@ ${ultimaMisurazione != null ? '''
 - Massa Ossea: ${ultimaMisurazione.massaOssea ?? 'Nessuna'} kg
 ''' : 'Nessuna misurazione disponibile'}
 
-Fornisci la risposta in formato Markdown, ben strutturata con le seguenti sezioni:
-1. Analisi dello stato attuale.
-2. Consigli per la dieta (considerando allergie/intolleranze).
-3. Consigli per l'attività fisica.
-4. Suggerimenti generali per il benessere.
+Fornisci la risposta in formato testuale Markdown, divisa nettamente in due macro-sezioni:
+
+### 1. Analisi Attuale dello Stato Fisico
+In questa sezione analizza i parametri corporei (peso, BMI, massa grassa/muscolare/ossea) e fornisci consigli legati alla dieta (tenendo in considerazione allergie e intolleranze) e al benessere generale.
+
+### 2. Analisi dell'Allenamento
+In questa sezione valuta le attività sportive attualmente praticate (e i relativi obiettivi). Fornisci una proposta tecnica di allenamento basata specificamente sulla "Preferenza Allenamento" (palestra con pesi, corpo libero, ecc.) e strutturata per rientrare nel "Tempo a disposizione (singolo allenamento)".
+
+Assicurati di rispondere rispettando fedelmente queste due suddivisioni.
 ''';
 
     try {

@@ -1,4 +1,5 @@
 import 'misurazione_crescita.dart';
+import 'attivita_sportiva.dart';
 
 class Persona {
   final int? id;
@@ -9,6 +10,9 @@ class Persona {
   final String? intolleranze;
   final String? ultimaAnalisiAi;
   final List<MisurazioneCrescita> misurazioniCrescita;
+  final List<AttivitaSportiva> attivitaSportive;
+  final String? preferenzaAllenamento;
+  final String? durataAllenamento;
 
   Persona({
     this.id,
@@ -19,6 +23,9 @@ class Persona {
     this.intolleranze,
     this.ultimaAnalisiAi,
     this.misurazioniCrescita = const [],
+    this.attivitaSportive = const [],
+    this.preferenzaAllenamento,
+    this.durataAllenamento,
   });
 
   Map<String, dynamic> toMap() {
@@ -31,6 +38,9 @@ class Persona {
       'intolleranze': intolleranze,
       'ultimaAnalisiAi': ultimaAnalisiAi,
       'misurazioniCrescita': misurazioniCrescita.map((m) => m.toMap()).toList(),
+      'attivitaSportive': attivitaSportive.map((a) => a.toMap()).toList(),
+      'preferenzaAllenamento': preferenzaAllenamento,
+      'durataAllenamento': durataAllenamento,
     };
   }
 
@@ -42,6 +52,17 @@ class Persona {
           .toList();
     }
     
+    List<AttivitaSportiva> attivita = [];
+    if (map['attivitaSportive'] != null) {
+      attivita = (map['attivitaSportive'] as List).map((a) => AttivitaSportiva.fromMap(a as Map<String, dynamic>)).toList();
+    } else if (map['sportPraticati'] != null) {
+      attivita.add(AttivitaSportiva(
+        sport: map['sportPraticati'] ?? '',
+        kmOreSettimanali: map['kmOreSettimanali'] ?? '',
+        obiettivi: map['obiettiviSportivi'] ?? '',
+      ));
+    }
+    
     return Persona(
       id: map['id'],
       nome: map['nome'],
@@ -51,6 +72,9 @@ class Persona {
       intolleranze: map['intolleranze'],
       ultimaAnalisiAi: map['ultimaAnalisiAi'],
       misurazioniCrescita: misurazioni,
+      attivitaSportive: attivita,
+      preferenzaAllenamento: map['preferenzaAllenamento'],
+      durataAllenamento: map['durataAllenamento'],
     );
   }
 
@@ -63,6 +87,9 @@ class Persona {
     String? intolleranze,
     String? ultimaAnalisiAi,
     List<MisurazioneCrescita>? misurazioniCrescita,
+    List<AttivitaSportiva>? attivitaSportive,
+    String? preferenzaAllenamento,
+    String? durataAllenamento,
   }) {
     return Persona(
       id: id ?? this.id,
@@ -73,6 +100,9 @@ class Persona {
       intolleranze: intolleranze ?? this.intolleranze,
       ultimaAnalisiAi: ultimaAnalisiAi ?? this.ultimaAnalisiAi,
       misurazioniCrescita: misurazioniCrescita ?? this.misurazioniCrescita,
+      attivitaSportive: attivitaSportive ?? this.attivitaSportive,
+      preferenzaAllenamento: preferenzaAllenamento ?? this.preferenzaAllenamento,
+      durataAllenamento: durataAllenamento ?? this.durataAllenamento,
     );
   }
 }

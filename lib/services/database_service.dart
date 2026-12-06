@@ -46,6 +46,9 @@ class DatabaseService {
       allergie: persona.allergie,
       intolleranze: persona.intolleranze,
       misurazioniCrescita: persona.misurazioniCrescita,
+      attivitaSportive: persona.attivitaSportive,
+      preferenzaAllenamento: persona.preferenzaAllenamento,
+      durataAllenamento: persona.durataAllenamento,
     );
     
     persone.add(persona);

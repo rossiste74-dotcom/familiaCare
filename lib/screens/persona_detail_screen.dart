@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/persona.dart';
 import '../models/malattia.dart';
 import '../models/misurazione_crescita.dart';
+import '../models/attivita_sportiva.dart';
 import '../services/database_service.dart';
 import '../widgets/aggiungi_misurazione_dialog.dart';
 import '../widgets/grafico_salute_widget.dart';
@@ -185,6 +186,165 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profilo aggiornato')),
+        );
+      }
+    }
+  }
+
+  Future<void> _aggiungiFitness() async {
+    final persona = _personaAggiornata ?? widget.persona;
+    final sportController = TextEditingController();
+    final kmOreController = TextEditingController();
+    final obiettiviController = TextEditingController();
+
+    final salvato = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Aggiungi Sport'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: sportController,
+              decoration: const InputDecoration(labelText: 'Sport Praticato'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: kmOreController,
+              decoration: const InputDecoration(labelText: 'Km o Ore Settimanali'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: obiettiviController,
+              decoration: const InputDecoration(labelText: 'Obiettivo'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Aggiungi'),
+          ),
+        ],
+      ),
+    );
+
+    if (salvato == true && sportController.text.isNotEmpty) {
+      final nuovaAttivita = AttivitaSportiva(
+        sport: sportController.text,
+        kmOreSettimanali: kmOreController.text,
+        obiettivi: obiettiviController.text,
+      );
+      
+      final nuoveAttivita = List<AttivitaSportiva>.from(persona.attivitaSportive)..add(nuovaAttivita);
+      
+      final nuovaPersona = persona.copyWith(
+        attivitaSportive: nuoveAttivita,
+      );
+      
+      await _dbService.updatePersona(nuovaPersona);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sport aggiunto')),
+        );
+      }
+    }
+  }
+  
+  Future<void> _rimuoviFitness(int index) async {
+    final persona = _personaAggiornata ?? widget.persona;
+    
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Conferma'),
+        content: const Text('Vuoi eliminare questo sport?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+
+    if (conferma == true) {
+      final nuoveAttivita = List<AttivitaSportiva>.from(persona.attivitaSportive)..removeAt(index);
+      
+      final nuovaPersona = persona.copyWith(
+        attivitaSportive: nuoveAttivita,
+      );
+      
+      await _dbService.updatePersona(nuovaPersona);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sport eliminato')),
+        );
+      }
+    }
+  }
+
+  Future<void> _modificaPreferenzeAllenamento() async {
+    final persona = _personaAggiornata ?? widget.persona;
+    final preferenzaController = TextEditingController(text: persona.preferenzaAllenamento);
+    final durataController = TextEditingController(text: persona.durataAllenamento);
+
+    final salvato = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Preferenze Allenamento'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: preferenzaController,
+              decoration: const InputDecoration(
+                labelText: 'Tipologia (es: Corpo Libero, Pesi...)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: durataController,
+              decoration: const InputDecoration(
+                labelText: 'Durata (es: 60 min, 1h 30m...)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salva'),
+          ),
+        ],
+      ),
+    );
+
+    if (salvato == true) {
+      final nuovaPersona = persona.copyWith(
+        preferenzaAllenamento: preferenzaController.text,
+        durataAllenamento: durataController.text,
+      );
+      await _dbService.updatePersona(nuovaPersona);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Preferenze aggiornate')),
         );
       }
     }
@@ -652,6 +812,106 @@ class _PersonaDetailScreenState extends State<PersonaDetailScreen> {
                         ),
                       )).toList(),
                     ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Fitness', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.settings, size: 20),
+                        onPressed: _modificaPreferenzeAllenamento,
+                        tooltip: 'Preferenze Allenamento',
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add, size: 20),
+                        onPressed: _aggiungiFitness,
+                        tooltip: 'Aggiungi Sport',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Preferenze Generali',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(Icons.fitness_center, size: 16, color: Colors.blueGrey),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Tipologia: ${(_personaAggiornata ?? widget.persona).preferenzaAllenamento ?? 'Non impostata'}',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.timer, size: 16, color: Colors.blueGrey),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Durata singola sessione: ${(_personaAggiornata ?? widget.persona).durataAllenamento ?? 'Non impostata'}',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if ((_personaAggiornata ?? widget.persona).attivitaSportive.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Column(
+                        children: const [
+                          Icon(Icons.directions_run, size: 48, color: Colors.grey),
+                          SizedBox(height: 8),
+                          Text('Nessuno sport registrato', style: TextStyle(color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ...(_personaAggiornata ?? widget.persona).attivitaSportive.asMap().entries.map((entry) {
+                  int idx = entry.key;
+                  var attivita = entry.value;
+                  return Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Colors.blue,
+                        child: Icon(Icons.directions_run, color: Colors.white),
+                      ),
+                      title: Text(attivita.sport, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Frequenza: ${attivita.kmOreSettimanali}'),
+                          Text('Obiettivo: ${attivita.obiettivi}'),
+                        ],
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _rimuoviFitness(idx),
+                      ),
+                    ),
+                  );
+                }).toList(),
               const SizedBox(height: 24),
               const Text(
                 'Analisi e Consigli AI',

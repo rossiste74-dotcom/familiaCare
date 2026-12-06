@@ -4,6 +4,7 @@ import '../models/persona.dart';
 import '../models/medicinale.dart';
 import '../models/malattia.dart';
 import '../models/misurazione_crescita.dart';
+import '../models/attivita_sportiva.dart';
 import 'database_service.dart';
 
 class FirebaseDatabaseService extends DatabaseService {
@@ -36,6 +37,9 @@ class FirebaseDatabaseService extends DatabaseService {
       'intolleranze': persona.intolleranze,
       'ultimaAnalisiAi': persona.ultimaAnalisiAi,
       'misurazioniCrescita': persona.misurazioniCrescita.map((m) => m.toMap()).toList(),
+      'attivitaSportive': persona.attivitaSportive.map((a) => a.toMap()).toList(),
+      'preferenzaAllenamento': persona.preferenzaAllenamento,
+      'durataAllenamento': persona.durataAllenamento,
       'createdAt': FieldValue.serverTimestamp(),
     });
     
@@ -64,6 +68,17 @@ class FirebaseDatabaseService extends DatabaseService {
         misurazioniCrescita: (data['misurazioniCrescita'] as List?)
             ?.map((m) => MisurazioneCrescita.fromMap(m as Map<String, dynamic>))
             .toList() ?? [],
+        attivitaSportive: (data['attivitaSportive'] as List?)
+            ?.map((a) => AttivitaSportiva.fromMap(a as Map<String, dynamic>))
+            .toList() ?? (data['sportPraticati'] != null ? [
+               AttivitaSportiva(
+                 sport: data['sportPraticati'],
+                 kmOreSettimanali: data['kmOreSettimanali'] ?? '',
+                 obiettivi: data['obiettiviSportivi'] ?? ''
+               )
+            ] : []),
+        preferenzaAllenamento: data['preferenzaAllenamento'],
+        durataAllenamento: data['durataAllenamento'],
       );
     }).toList();
   }
@@ -99,6 +114,9 @@ class FirebaseDatabaseService extends DatabaseService {
           'intolleranze': persona.intolleranze,
           'ultimaAnalisiAi': persona.ultimaAnalisiAi,
           'misurazioniCrescita': persona.misurazioniCrescita.map((m) => m.toMap()).toList(),
+          'attivitaSportive': persona.attivitaSportive.map((a) => a.toMap()).toList(),
+          'preferenzaAllenamento': persona.preferenzaAllenamento,
+          'durataAllenamento': persona.durataAllenamento,
         });
         return 1;
       }
