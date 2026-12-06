@@ -4,6 +4,7 @@ import '../../core/utils/app_dates.dart';
 import '../models/misurazione_crescita.dart';
 import '../models/persona.dart';
 import '../models/referto_medico.dart';
+import 'ai_report_parser.dart';
 import 'referto_parser.dart';
 
 class AiService {
@@ -43,7 +44,9 @@ class AiService {
     List<RefertoMedico> referti = const [],
   }) async {
     if (_apiKey.isEmpty) {
-      return 'Errore: Chiave API Gemini non trovata. Assicurati di aver configurato il file .env.local e di avviare l\'app con: flutter run --dart-define-from-file=.env.local';
+      throw StateError(
+        'Chiave API Gemini non trovata. Avvia o compila con --dart-define-from-file=.env.local.',
+      );
     }
 
     final ordinate = [...misurazioni]..sort((a, b) => a.data.compareTo(b.data));
@@ -69,8 +72,7 @@ class AiService {
           }).join('\n');
 
     final prompt = '''
-Analizza i dati sulla salute di questa persona e fornisci consigli personalizzati per uno stile di vita sano, dieta e attività fisica.
-Considera anche eventuali allergie e intolleranze.
+Analizza i dati sulla salute e fitness di questa persona e fornisci un report personalizzato su stato fisico, referti, nutrizione (considerando allergie e intolleranze) e scheda di allenamento.
 Data Odierna: ${AppDates.date(DateTime.now())}
 
 Dati Persona:
@@ -99,23 +101,73 @@ ${ultimaMisurazione != null ? '''
 Ultimi Valori da Referti Medici / Analisi di Laboratorio:
 $refertiString
 
-Fornisci la risposta in formato testuale Markdown, divisa nettamente in due macro-sezioni:
+Rispondi ESCLUSIVAMENTE con un oggetto JSON valido in italiano (nessun testo prima o dopo, nessun blocco markdown), rispettando esattamente questo schema:
+{
+  "score": 82,
+  "titoloStato": "Titolo breve 2-4 parole (es. Stato forma solido)",
+  "sintesi": "Sintesi chiara in massimo 2 frasi sullo stato generale e sulle priorità.",
+  "priorita": [
+    { "label": "Tag breve max 3-4 parole", "severity": "ok|info|warning|critical" }
+  ],
+  "metricheCorpo": [
+    { "label": "BMI", "valore": "24.4", "statoLabel": "Normopeso", "severity": "ok|info|warning|critical" }
+  ],
+  "refertiAlert": [
+    {
+      "parametro": "Vitamina D",
+      "valore": "22 ng/mL",
+      "riferimento": "30 - 100 ng/mL",
+      "stato": "Basso|Alto|Anomalo|Normale",
+      "nota": "Breve indicazione pratica",
+      "severity": "warning|critical|ok|info"
+    }
+  ],
+  "osservazioniCorpo": [
+    "Punto chiaro e pratico su composizione corporea, referti e benessere generale."
+  ],
+  "nutrizione": {
+    "vincoliLabel": "Eventuali allergie o intolleranze da rispettare, altrimenti null",
+    "daPrivilegiare": [
+      "Alimento o abitudine consigliata"
+    ],
+    "daLimitare": [
+      "Alimento o abitudine da limitare"
+    ],
+    "idratazioneTiming": "Indicazione pratica su acqua giornaliera e timing dei pasti/spuntini."
+  },
+  "allenamento": {
+    "titolo": "Titolo breve in linea con Preferenza e Tempo (es. Palestra con pesi · 45 min)",
+    "sottotitolo": "Riepilogo frequenza settimanale e integrazione con sport praticati",
+    "valutazioneAttivita": "Breve valutazione delle attività sportive attuali e degli obiettivi dichiarati.",
+    "blocchi": [
+      {
+        "fase": "1. Riscaldamento",
+        "durata": "8 min",
+        "descrizione": "Attivazione mirata",
+        "esercizi": [
+          { "nome": "Nome esercizio", "serieRip": "3x10", "recupero": "90s", "note": "Nota tecnica breve" }
+        ]
+      }
+    ]
+  }
+}
 
-### 1. Analisi Attuale dello Stato Fisico
-In questa sezione analizza i parametri corporei (peso, BMI, massa grassa/muscolare/ossea), gli eventuali risultati dei referti medici (in particolare i valori fuori range) e fornisci consigli legati alla dieta (tenendo in considerazione allergie e intolleranze) e al benessere generale.
-
-### 2. Analisi dell'Allenamento
-In questa sezione valuta le attività sportive attualmente praticate (e i relativi obiettivi). Fornisci una proposta tecnica di allenamento basata specificamente sulla "Preferenza Allenamento" (palestra con pesi, corpo libero, ecc.) e strutturata per rientrare nel "Tempo a disposizione (singolo allenamento)".
-
-Assicurati di rispondere rispettando fedelmente queste due suddivisioni.
+Regole importanti:
+- "score" deve essere un intero tra 0 e 100.
+- Inserisci al massimo 4 elementi in "priorita" e 2-3 KPI chiave in "metricheCorpo" (oppure [] se mancano misurazioni).
+- In "refertiAlert" dai precedenza ai valori fuori range realmente presenti sopra (oppure [] se non ci sono referti).
+- Adatta i blocchi di "allenamento" (es. Riscaldamento, Parte centrale, Defaticamento) alla "Preferenza Allenamento" e al "Tempo a disposizione".
+- Non inventare misurazioni o valori di referti non presenti nei dati.
 ''';
 
-    try {
-      final response = await _generateWithFallback([Content.text(prompt)]);
-      return response.text ?? 'Nessuna risposta ricevuta dal modello.';
-    } catch (e) {
-      return 'Errore durante l\'analisi AI: $e';
+    final response = await _generateWithFallback([Content.text(prompt)]);
+    final rawText = response.text?.trim();
+    if (rawText == null || rawText.isEmpty) {
+      throw const FormatException('Nessuna risposta ricevuta da Gemini.');
     }
+
+    final parsed = AiReportParser.parseAiJson(rawText, generatedAt: DateTime.now());
+    return parsed.isLegacyMarkdown ? rawText : parsed.toStorageJson();
   }
 
   Future<String> analizzaRicetta(List<int> imageBytes) async {

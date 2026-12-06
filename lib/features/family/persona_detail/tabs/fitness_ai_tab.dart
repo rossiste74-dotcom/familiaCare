@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/ui/ui.dart';
 import '../../../../data/app_store.dart';
 import '../../../../data/models/attivita_sportiva.dart';
 import '../../../../data/models/persona.dart';
 import '../../../../data/services/ai_service.dart';
+import '../widgets/ai_coach_dashboard.dart';
 
 class FitnessAiTab extends StatefulWidget {
   final Persona persona;
@@ -19,6 +19,7 @@ class FitnessAiTab extends StatefulWidget {
 class _FitnessAiTabState extends State<FitnessAiTab> {
   final AiService _aiService = AiService();
   bool _loadingAi = false;
+  String? _aiError;
 
   Future<void> _editPreferences(AppStore store) async {
     final res = await showAppBottomSheet<(String, String)>(
@@ -80,7 +81,10 @@ class _FitnessAiTabState extends State<FitnessAiTab> {
   }
 
   Future<void> _runAi(AppStore store) async {
-    setState(() => _loadingAi = true);
+    setState(() {
+      _loadingAi = true;
+      _aiError = null;
+    });
     try {
       final result = await _aiService.analizzaSalute(
         widget.persona,
@@ -88,6 +92,14 @@ class _FitnessAiTabState extends State<FitnessAiTab> {
         referti: store.refertiDi(widget.persona.id),
       );
       await store.updatePersona(widget.persona.copyWith(ultimaAnalisiAi: result));
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Bad state: ', '').replaceFirst('Exception: ', '');
+      if (mounted) {
+        setState(() => _aiError = msg);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Impossibile generare analisi: $msg')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loadingAi = false);
     }
@@ -98,7 +110,6 @@ class _FitnessAiTabState extends State<FitnessAiTab> {
     final store = context.watch<AppStore>();
     final c = context.appColors;
     final persona = widget.persona;
-    final analisi = persona.ultimaAnalisiAi;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -192,76 +203,14 @@ class _FitnessAiTabState extends State<FitnessAiTab> {
           }),
 
         const SizedBox(height: 20),
-        SectionHeader(
-          title: 'Analisi AI Gemini',
-          trailing: analisi != null && !_loadingAi
-              ? TextButton.icon(
-                  onPressed: () => _runAi(store),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Rigenera'),
-                )
-              : null,
-        ),
+        const SectionHeader(title: 'Analisi AI Gemini'),
         const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _loadingAi
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Column(
-                      children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 14),
-                        Text(
-                          'Gemini sta analizzando forma fisica, dieta e allenamento...',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: c.textSecondary, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  )
-                : analisi == null
-                    ? Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(color: c.primarySoft, shape: BoxShape.circle),
-                            child: Icon(Icons.auto_awesome, size: 28, color: c.primary),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Analisi stato fisico e piano allenamento',
-                            style: TextStyle(fontWeight: FontWeight.w700, color: c.textPrimary),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Genera un report diviso tra stato fisico/dieta e scheda di allenamento su misura.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: c.textSecondary),
-                          ),
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            onPressed: () => _runAi(store),
-                            icon: const Icon(Icons.auto_awesome),
-                            label: const Text('Genera analisi AI'),
-                          ),
-                        ],
-                      )
-                    : MarkdownBody(
-                        data: analisi,
-                        selectable: true,
-                        styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-                          h3: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: c.primary,
-                          ),
-                          p: TextStyle(fontSize: 14, color: c.textPrimary, height: 1.45),
-                          listBullet: TextStyle(color: c.primary),
-                        ),
-                      ),
-          ),
+        AiCoachDashboard(
+          persona: persona,
+          referti: store.refertiDi(persona.id),
+          loading: _loadingAi,
+          errorMessage: _aiError,
+          onGenerate: () => _runAi(store),
         ),
       ],
     );
