@@ -78,7 +78,8 @@ class _RefertiTabState extends State<RefertiTab> {
           EmptyState(
             icon: Icons.biotech_outlined,
             title: 'Nessun referto medico',
-            subtitle: 'Fotografa le analisi del sangue o referti medici per estrarre i singoli valori e seguirne lo storico nel tempo.',
+            subtitle:
+                'Fotografa o carica più immagini e PDF dei referti per estrarre i singoli valori anche in modalità batch e seguirne lo storico nel tempo.',
             actionLabel: 'Scansiona primo referto',
             onAction: () => _openScan(),
           )

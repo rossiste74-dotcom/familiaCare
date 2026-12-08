@@ -3,9 +3,15 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 import '../../core/utils/app_dates.dart';
 import '../models/misurazione_crescita.dart';
 import '../models/persona.dart';
+import '../models/referto_file_input.dart';
 import '../models/referto_medico.dart';
 import 'ai_report_parser.dart';
 import 'referto_parser.dart';
+
+typedef RefertoAnalyzer = Future<RefertoMedico> Function(
+  List<RefertoFileInput> files,
+  int personaId,
+);
 
 class AiService {
   // Carica la chiave API tramite --dart-define-from-file=.env.local
@@ -18,7 +24,10 @@ class AiService {
     'gemini-2.0-flash',
   ];
 
-  AiService();
+  final RefertoAnalyzer? _refertoAnalyzerOverride;
+
+  AiService({RefertoAnalyzer? refertoAnalyzer})
+      : _refertoAnalyzerOverride = refertoAnalyzer;
 
   Future<GenerateContentResponse> _generateWithFallback(List<Content> content) async {
     Object? lastError;
@@ -203,22 +212,26 @@ Esempio di output:
     }
   }
 
-  /// Estrae i singoli valori strutturati da una o più foto di un referto medico.
+  /// Estrae i singoli valori strutturati da uno o più file (immagini o PDF)
+  /// appartenenti allo stesso referto medico.
   Future<RefertoMedico> analizzaReferto(
-    List<Uint8List> pagesBytes, {
+    List<RefertoFileInput> files, {
     required int personaId,
   }) async {
+    if (files.isEmpty) {
+      throw ArgumentError('Seleziona almeno un file (immagine o PDF) del referto.');
+    }
+    if (_refertoAnalyzerOverride != null) {
+      return _refertoAnalyzerOverride!(files, personaId);
+    }
     if (_apiKey.isEmpty) {
       throw StateError(
         'Chiave API Gemini non trovata. Avvia o compila con --dart-define-from-file=.env.local.',
       );
     }
-    if (pagesBytes.isEmpty) {
-      throw ArgumentError('Seleziona almeno una immagine del referto.');
-    }
 
     final prompt = '''
-Analizza con precisione le immagini di questo referto medico o analisi di laboratorio (possono essere più pagine dello stesso documento) ed estrai TUTTI i singoli parametri/esami presenti.
+Analizza con precisione i documenti allegati (immagini o file PDF) di questo referto medico o analisi di laboratorio (possono essere più pagine dello stesso documento) ed estrai TUTTI i singoli parametri/esami presenti.
 
 Rispondi ESCLUSIVAMENTE con un oggetto JSON valido (nessun testo prima o dopo, nessun blocco markdown), rispettando esattamente questo schema:
 {
@@ -245,13 +258,13 @@ Regole importanti:
 - Se un valore è qualitativo (es. "Assenti", "Negativo", "Positivo", "Limpido"), imposta "valoreNumerico": null e metti il testo esatto in "valoreTesto".
 - Se il range di riferimento ha solo un limite superiore (es. "< 200"), imposta "rangeMin": null e "rangeMax": 200.0 (e "rangeTesto": "< 200").
 - Usa sempre il punto per i decimali nel JSON (es. 92.5, non 92,5).
-- Mantieni l'ordine di lettura del referto e non inventare valori non presenti nell'immagine.
+- Mantieni l'ordine di lettura del referto e non inventare valori non presenti nel documento.
 ''';
 
     final content = [
       Content.multi([
         TextPart(prompt),
-        ...pagesBytes.map((b) => DataPart('image/jpeg', b)),
+        ...files.map((f) => DataPart(f.mimeType, f.bytes)),
       ]),
     ];
 
@@ -261,5 +274,37 @@ Regole importanti:
       throw const FormatException('Nessuna risposta ricevuta da Gemini.');
     }
     return RefertoParser.parseAiJson(rawText, personaId: personaId);
+  }
+
+  /// Elabora una lista di file (immagini o PDF) in modalità batch:
+  /// ogni file viene analizzato singolarmente dall'AI senza bloccare la coda
+  /// in caso di errore su un singolo elemento.
+  Future<List<RefertoBatchResult>> analizzaRefertiBatch(
+    List<RefertoFileInput> files, {
+    required int personaId,
+    void Function(int index, RefertoFileInput file)? onItemStart,
+    void Function(RefertoBatchResult result)? onItemDone,
+    bool Function()? isCancelled,
+  }) async {
+    if (files.isEmpty) {
+      throw ArgumentError('Seleziona almeno un file (immagine o PDF) da elaborare.');
+    }
+    final results = <RefertoBatchResult>[];
+    for (var i = 0; i < files.length; i++) {
+      if (isCancelled?.call() == true) break;
+      final file = files[i];
+      onItemStart?.call(i, file);
+      try {
+        final referto = await analizzaReferto([file], personaId: personaId);
+        final res = RefertoBatchResult(index: i, file: file, referto: referto);
+        results.add(res);
+        onItemDone?.call(res);
+      } catch (e) {
+        final res = RefertoBatchResult(index: i, file: file, error: e);
+        results.add(res);
+        onItemDone?.call(res);
+      }
+    }
+    return results;
   }
 }
